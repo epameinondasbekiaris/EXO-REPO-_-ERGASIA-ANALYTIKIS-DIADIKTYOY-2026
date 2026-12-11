@@ -37,6 +37,7 @@
     .brand-mark { display: grid; width: 34px; height: 34px; place-items: center; border-radius: 12px 12px 12px 4px; background: var(--lime); font-size: 19px; }
     .brand { padding: 0; border: 0; background: transparent; }
     .topbar-actions, .profile-display { display: inline-flex; align-items: center; gap: 8px; }
+    .language-button { min-height: 35px; padding: 0 10px; border: 1px solid var(--line); border-radius: 9px; background: #fff; font-size: 11px; font-weight: 750; }
     .profile-display { color: #58655d; font-size: 12px; font-weight: 750; }
     .profile-avatar { display: grid; width: 30px; height: 30px; place-items: center; border-radius: 50%; background: #eaf3d0; font-size: 18px; }
     #profileName { max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -288,6 +289,7 @@ git    .plan-section-label { margin: 18px 2px 8px; color: var(--muted); font-siz
       <div class="topbar-actions">
         <span class="profile-display" id="profileDisplay" hidden><span class="profile-avatar" aria-hidden="true">☺</span><span id="profileName"></span></span>
         <span class="step-indicator" id="stepIndicator">WELCOME · 1 OF 3</span>
+        <button class="language-button" id="languageToggle" type="button" aria-label="Switch to English">English</button>
         <button class="sign-out-button" id="signOutButton" type="button" hidden>Sign out</button>
       </div>
     </header>
@@ -582,6 +584,406 @@ git    .plan-section-label { margin: 18px 2px 8px; color: var(--muted); font-siz
   </dialog>
 
   <script>
+    const languageStorageKey = 'exoRepoLanguage';
+    const translations = {
+      'WELCOME · 1 OF 3': 'ΚΑΛΩΣ ΗΡΘΑΤΕ · 1 ΑΠΟ 3',
+      'Sign out': 'Αποσύνδεση',
+      'Exo Repo home': 'Αρχική σελίδα Exo Repo',
+      'Good plans start close to home': 'Τα καλά σχέδια ξεκινούν κοντά στο σπίτι',
+      'Plan your': 'Σχεδιάστε το',
+      'repo.': 'repo σας.',
+      'Sign up, tell us how today feels, and find the scene that suits you.': 'Κάντε εγγραφή, πείτε μας πώς αισθάνεστε σήμερα και βρείτε την κατάλληλη εμπειρία.',
+      'Already have an account?': 'Έχετε ήδη λογαριασμό;',
+      'Log In': 'Σύνδεση',
+      'Sign Up': 'Εγγραφή',
+      'Username': 'Όνομα χρήστη',
+      'Email address': 'Διεύθυνση email',
+      'Create a password': 'Δημιουργήστε κωδικό',
+      'Password': 'Κωδικός',
+      'Use 12+ characters with an uppercase letter, a lowercase letter, a number, and a symbol.': 'Χρησιμοποιήστε 12+ χαρακτήρες με κεφαλαίο, πεζό, αριθμό και σύμβολο.',
+      'Forgot Password?': 'Ξεχάσατε τον κωδικό;',
+      'Your region in Attica': 'Η περιοχή σας στην Αττική',
+      'Select your area': 'Επιλέξτε την περιοχή σας',
+      'Athens Centre': 'Κέντρο Αθήνας',
+      'Piraeus': 'Πειραιάς',
+      'North Athens': 'Βόρεια Αθήνα',
+      'South Athens': 'Νότια Αθήνα',
+      'West Athens': 'Δυτική Αθήνα',
+      'East Attica': 'Ανατολική Αττική',
+      'West Attica': 'Δυτική Αττική',
+      'This browser-only demo stores profile data and simulated credentials in localStorage. Do not use real passwords; this is not secure authentication.': 'Αυτό το demo αποθηκεύει δεδομένα προφίλ και προσομοιωμένα διαπιστευτήρια στο localStorage. Μην χρησιμοποιείτε πραγματικούς κωδικούς· δεν πρόκειται για ασφαλή αυθεντικοποίηση.',
+      'Make today yours': 'Κάντε τη σημερινή ημέρα δική σας',
+      "What's your": 'Πώς θα ήταν',
+      'kind of day?': 'η ημέρα σας;',
+      'A couple of quick picks help us bring the right Attica spots to the top.': 'Μερικές γρήγορες επιλογές μας βοηθούν να εμφανίσουμε τις κατάλληλες επιλογές στην Αττική.',
+      'Planning for': 'Σχεδιασμός για',
+      'Use day/month/year.': 'Χρησιμοποιήστε ημέρα/μήνας/έτος.',
+      'How are you feeling?': 'Πώς αισθάνεστε;',
+      "Pick the mood you're in right now.": 'Επιλέξτε τη διάθεση που έχετε τώρα.',
+      'Chill': 'Χαλαρή',
+      'Keep it easy': 'Κρατήστε το απλό',
+      'Social': 'Κοινωνική',
+      'Good company': 'Καλή παρέα',
+      'Adventurous': 'Περιπετειώδης',
+      'Try something new': 'Δοκιμάστε κάτι νέο',
+      'Energetic': 'Ενεργητική',
+      'Make it a big one': 'Κάντε το μεγαλεία',
+      "What's your appetite?": 'Τι σας ταιριάζει;',
+      "We'll match the scene to what sounds good.": 'Θα προσαρμόσουμε την εμπειρία σε όσα σας αρέσουν.',
+      'Light': 'Ελαφρύ',
+      'Hungry': 'Πεινασμένος',
+      'Drinks': 'Ποτά',
+      '🥐 Light': '🥐 Ελαφρύ',
+      '🍽️ Hungry': '🍽️ Πεινασμένος',
+      '🍸 Drinks': '🍸 Ποτά',
+      'No food for today': 'Χωρίς φαγητό σήμερα',
+      "Today's budget": 'Σημερινός προϋπολογισμός',
+      'Easy on the wallet · €': 'Οικονομική επιλογή · €',
+      'In the middle · €€': 'Μεσαία επιλογή · €€',
+      'Happy to splurge · €€€': 'Για μεγαλύτερη δαπάνη · €€€',
+      "Who's coming?": 'Ποιος έρχεται;',
+      'Just me': 'Μόνος/η μου',
+      '2 people': '2 άτομα',
+      '3 people': '3 άτομα',
+      '4 people': '4 άτομα',
+      '5+ people': '5+ άτομα',
+      'Where are you heading today?': 'Πού θα πάτε σήμερα;',
+      "Show today's categories": 'Εμφάνιση σημερινών κατηγοριών',
+      'Back to sign up': 'Επιστροφή στην εγγραφή',
+      'YOUR ATTICA, YOUR DAY': 'Η ΑΤΤΙΚΗ ΣΑΣ, Η ΗΜΕΡΑ ΣΑΣ',
+      'Pick your': 'Επιλέξτε',
+      'kind of scene.': 'το είδος της εμπειρίας.',
+      'Categories that fit your mood, appetite, and budget today.': 'Κατηγορίες που ταιριάζουν στη διάθεση, την όρεξη και τον προϋπολογισμό σας σήμερα.',
+      "Today's scene": 'Η σημερινή εμπειρία',
+      'Most crowded': 'Πιο πολυσύχναστα',
+      'Least crowded': 'Λιγότερο πολυσύχναστα',
+      "Change today's picks": 'Αλλαγή σημερινών επιλογών',
+      'Crowd levels are sample estimates for this demo, not live capacity or guaranteed availability. This prototype does not use a real account or venue feed.': 'Τα επίπεδα πληρότητας είναι ενδεικτικές εκτιμήσεις για αυτό το demo, όχι πραγματική χωρητικότητα ή διαθεσιμότητα. Αυτό το πρωτότυπο δεν χρησιμοποιεί πραγματικό λογαριασμό ή δεδομένα χώρων.',
+      'Out and about in Attica': 'Εξερευνήστε την Αττική',
+      'Explore.': 'Εξερεύνηση.',
+      "Find a place for the mood you're in today.": 'Βρείτε μέρος για τη διάθεση που έχετε σήμερα.',
+      'The scene right now': 'Η εμπειρία τώρα',
+      'Your shortlist': 'Η λίστα σας',
+      'Saved places.': 'Αποθηκευμένα μέρη.',
+      'Keep the good ideas close for later.': 'Κρατήστε τις καλές ιδέες για αργότερα.',
+      'Picked around your interests': 'Επιλεγμένα σύμφωνα με τα ενδιαφέροντά σας',
+      'For you.': 'Για εσάς.',
+      'Your recommendations learn from categories you choose and places you add to your plan.': 'Οι προτάσεις σας προσαρμόζονται στις κατηγορίες που επιλέγετε και στα μέρη που προσθέτετε στο πρόγραμμα.',
+      "Interest counts reflect categories you choose and places you add to your plan. Today's mood, appetite, budget, and region also shape these recommendations.": 'Οι μετρήσεις ενδιαφέροντος αντανακλούν τις κατηγορίες και τα μέρη που επιλέγετε. Η σημερινή διάθεση, όρεξη, προϋπολογισμός και περιοχή επηρεάζουν επίσης τις προτάσεις.',
+      'Make it a day': 'Κάντε το μία μέρα',
+      'Your plan.': 'Το πρόγραμμά σας.',
+      "The picks you're looking forward to today.": 'Οι επιλογές που ανυπομονείτε να ζήσετε σήμερα.',
+      'Plan together': 'Σχεδιάστε μαζί',
+      'Friends & groups.': 'Φίλοι & ομάδες.',
+      'Invite friends by username, then vote together on the activities you want to do.': 'Προσκαλέστε φίλους με όνομα χρήστη και ψηφίστε μαζί για τις δραστηριότητες που θέλετε.',
+      'Invite a friend': 'Πρόσκληση φίλου',
+      'Enter the username of an existing Exo Repo account on this browser.': 'Εισάγετε το όνομα χρήστη υπάρχοντος λογαριασμού Exo Repo σε αυτό το πρόγραμμα περιήγησης.',
+      'Invite': 'Πρόσκληση',
+      'Friend requests': 'Αιτήματα φιλίας',
+      'Your friends': 'Οι φίλοι σας',
+      'Create a group activity': 'Δημιουργία ομαδικής δραστηριότητας',
+      'Choose a few categories and invite friends to vote for their favourites.': 'Επιλέξτε κατηγορίες και προσκαλέστε φίλους να ψηφίσουν τις αγαπημένες τους.',
+      'Activity name': 'Όνομα δραστηριότητας',
+      'Categories': 'Κατηγορίες',
+      'Friends to invite': 'Φίλοι προς πρόσκληση',
+      'Create group activity': 'Δημιουργία ομαδικής δραστηριότητας',
+      'Shared activities': 'Κοινές δραστηριότητες',
+      'Today': 'Σήμερα',
+      'Explore': 'Εξερεύνηση',
+      'For You': 'Για εσάς',
+      'Saved': 'Αποθηκευμένα',
+      'My plan': 'Το πρόγραμμά μου',
+      'Friends': 'Φίλοι',
+      'Close place details': 'Κλείσιμο λεπτομερειών μέρους',
+      'Switch to English': 'Αλλαγή στα Αγγλικά',
+      '♡ Save place': '♡ Αποθήκευση μέρους',
+      'Add to my plan': 'Προσθήκη στο πρόγραμμα',
+      'Choose your visit time': 'Επιλέξτε ώρα επίσκεψης',
+      'Time': 'Ώρα',
+      'Save time': 'Αποθήκευση ώρας',
+      'Close visit time': 'Κλείσιμο ώρας επίσκεψης',
+      'Reset your password': 'Επαναφορά κωδικού',
+      'Close password reset': 'Κλείσιμο επαναφοράς κωδικού',
+      'Enter the email address for your account to request a reset.': 'Εισάγετε τη διεύθυνση email του λογαριασμού σας για να ζητήσετε επαναφορά.',
+      'Send reset link': 'Αποστολή συνδέσμου επαναφοράς',
+      'A password reset link has been successfully sent to your email!': 'Ένας σύνδεσμος επαναφοράς κωδικού στάλθηκε επιτυχώς στο email σας!',
+      'New Password': 'Νέος κωδικός',
+      'OK': 'ΟΚ',
+      'Exo Repo — Plan your repo': 'Exo Repo — Σχεδιάστε το repo σας',
+      'How should we call you?': 'Πώς να σας αποκαλούμε;',
+      'At least 12 characters': 'Τουλάχιστον 12 χαρακτήρες',
+      'Search places or categories': 'Αναζήτηση μερών ή κατηγοριών',
+      'Filter by category': 'Φιλτράρισμα ανά κατηγορία',
+      "Today's preferences": 'Σημερινές προτιμήσεις',
+      'Sort least crowded first': 'Ταξινόμηση από τα λιγότερο πολυσύχναστα',
+      'Sort most crowded first': 'Ταξινόμηση από τα πιο πολυσύχναστα',
+      'Main navigation': 'Κύρια πλοήγηση',
+      '@username': '@όνομαχρήστη',
+      'Saturday with the group': 'Σάββατο με την παρέα',
+      'Live music': 'Ζωντανή μουσική',
+      'Dancing & clubs': 'Χορός & κλαμπ',
+      'Bars & wine': 'Μπαρ & κρασί',
+      'Tavernas & dining': 'Ταβέρνες & φαγητό',
+      'Arts & culture': 'Τέχνες & πολιτισμός',
+      'Cafés & bakeries': 'Καφέ & αρτοποιεία',
+      'Seaside & outdoors': 'Θαλασσινά & υπαίθρια',
+      'Escape Rooms': 'Δωμάτια απόδρασης',
+      'Cinemas (Movie Theaters)': 'Σινεμά',
+      'Theaters (Live Plays)': 'Θέατρα',
+      'Mezedopoleia / Koutoukia': 'Μεζεδοπωλεία / Κουτούκια',
+      'Chill Drink Spots': 'Χαλαρά μέρη για ποτό',
+      'Nightclubs / Nightlife': 'Νυχτερινά κέντρα',
+      'Bowling & Billiard Halls': 'Μπόουλινγκ & μπιλιάρδο',
+      'Board Game Cafes': 'Καφέ επιτραπέζιων παιχνιδιών',
+      'Gigs, jazz bars & live sets': 'Συναυλίες, jazz μπαρ & ζωντανές εμφανίσεις',
+      'Dance floors & late nights': 'Πίστες χορού & βραδινές έξοδοι',
+      'Cocktails, wine & conversation': 'Κοκτέιλ, κρασί & κουβέντα',
+      'A proper meal, made memorable': 'Ένα σωστό γεύμα που μένει αξέχαστο',
+      'Exhibitions, cinema & culture': 'Εκθέσεις, σινεμά & πολιτισμός',
+      'Coffee, pastries & slow moments': 'Καφές, γλυκά & ήρεμες στιγμές',
+      'A walk, a view & some fresh air': 'Μια βόλτα, θέα & καθαρός αέρας',
+      'Puzzle rooms and team challenges': 'Δωμάτια γρίφων & ομαδικές προκλήσεις',
+      'Movie theaters and open-air screens': 'Κινηματογράφοι & υπαίθριες προβολές',
+      'Live plays and stage performances': 'Ζωντανές παραστάσεις & θεατρικές εμφανίσεις',
+      'Traditional Greek taverns serving small plates': 'Παραδοσιακές ελληνικές ταβέρνες με μικρά πιάτα',
+      'Rooftops, lounges, and laid-back drinks': 'Ταράτσες, lounges & χαλαρά ποτά',
+      'High-energy clubs and late-night dance floors': 'Ενεργητικά κλαμπ & πίστες μέχρι αργά',
+      'Bowling lanes, billiards, and friendly competition': 'Διαδρομές μπόουλινγκ, μπιλιάρδο & φιλικός ανταγωνισμός',
+      'Board games, snacks, and a table to share': 'Επιτραπέζια παιχνίδια, σνακ & κοινό τραπέζι'
+    };
+
+    const reverseTranslations = Object.fromEntries(Object.entries(translations).map(([english, greek]) => [greek, english]));
+    const phraseTranslations = {
+      'Athens Centre': 'Κέντρο Αθήνας',
+      'Piraeus': 'Πειραιάς',
+      'North Athens': 'Βόρεια Αθήνα',
+      'South Athens': 'Νότια Αθήνα',
+      'West Athens': 'Δυτική Αθήνα',
+      'East Attica': 'Ανατολική Αττική',
+      'West Attica': 'Δυτική Αττική',
+      'Chill': 'Χαλαρή',
+      'Social': 'Κοινωνική',
+      'Adventurous': 'Περιπετειώδης',
+      'Energetic': 'Ενεργητική',
+      'Light bite': 'Ελαφρύ γεύμα',
+      'Hungry': 'Πεινασμένος',
+      'Drinks': 'Ποτά',
+      'No food today': 'Χωρίς φαγητό σήμερα',
+      'Solo': 'Μόνος/η μου',
+      'fullness': 'πληρότητα',
+      'Lively': 'Ζωντανό',
+      'Getting busy': 'Αρχίζει να γεμίζει',
+      'Room to breathe': 'Χώρος για αναπνοή',
+      'All places': 'Όλα τα μέρη',
+      'Live music': 'Ζωντανή μουσική',
+      'Dancing & clubs': 'Χορός & κλαμπ',
+      'Bars & wine': 'Μπαρ & κρασί',
+      'Tavernas & dining': 'Ταβέρνες & φαγητό',
+      'Arts & culture': 'Τέχνες & πολιτισμός',
+      'Cafés & bakeries': 'Καφέ & αρτοποιεία',
+      'Seaside & outdoors': 'Θαλασσινά & υπαίθρια',
+      'Escape Rooms': 'Δωμάτια απόδρασης',
+      'Cinemas (Movie Theaters)': 'Σινεμά',
+      'Theaters (Live Plays)': 'Θέατρα',
+      'Mezedopoleia / Koutoukia': 'Μεζεδοπωλεία / Κουτούκια',
+      'Chill Drink Spots': 'Χαλαρά μέρη για ποτό',
+      'Nightclubs / Nightlife': 'Νυχτερινά κέντρα',
+      'Bowling & Billiard Halls': 'Μπόουλινγκ & μπιλιάρδο',
+      'Board Game Cafes': 'Καφέ επιτραπέζιων παιχνιδιών',
+      'Details': 'Λεπτομέρειες',
+      'Saved': 'Αποθηκευμένο',
+      'Save': 'Αποθήκευση',
+      'Added': 'Προστέθηκε',
+      'Add to plan': 'Προσθήκη στο πρόγραμμα',
+      'Opening hours': 'Ώρες λειτουργίας',
+      'Location': 'Τοποθεσία',
+      'Open in Google Maps': 'Άνοιγμα στους Χάρτες Google',
+      'Time not set': 'Δεν έχει οριστεί ώρα',
+      'Change time': 'Αλλαγή ώρας',
+      'Remove': 'Αφαίρεση',
+      'Share plan': 'Κοινοποίηση προγράμματος',
+      'Delete activity': 'Διαγραφή δραστηριότητας',
+      'Accept': 'Αποδοχή',
+      'Decline': 'Απόρριψη',
+      'No pending requests': 'Δεν υπάρχουν εκκρεμή αιτήματα',
+      'Your friends will show up here': 'Οι φίλοι σας θα εμφανίζονται εδώ',
+      'No shared activities yet': 'Δεν υπάρχουν κοινές δραστηριότητες ακόμα',
+      'No places found': 'Δεν βρέθηκαν μέρη',
+      'No matches for this combination yet': 'Δεν υπάρχουν αντιστοιχίες για αυτόν τον συνδυασμό',
+      'Explore places': 'Εξερεύνηση μερών',
+      'signal': 'σήμα',
+      'signals': 'σήματα',
+      'vote': 'ψήφος',
+      'votes': 'ψήφοι',
+      'pick': 'επιλογή',
+      'picks': 'επιλογές'
+    };
+    const reversePhraseTranslations = Object.fromEntries(Object.entries(phraseTranslations).map(([english, greek]) => [greek, english]));
+    let language = 'el';
+    try {
+      language = localStorage.getItem(languageStorageKey) === 'en' ? 'en' : 'el';
+    } catch {
+      language = 'el';
+    }
+
+    function translateText(text, targetLanguage = language) {
+      const source = text.trim().replace(/\s+/g, ' ');
+      const dictionary = targetLanguage === 'el' ? translations : reverseTranslations;
+      if (dictionary[source]) return dictionary[source];
+
+      const dynamicPatterns = targetLanguage === 'el'
+        ? [
+            [/^Find a place in (.+) for the mood you're in today\.$/, value => `Βρείτε μέρος στην περιοχή ${value} για τη διάθεση που έχετε σήμερα.`],
+            [/^(.+) mood$/, value => `Διάθεση: ${value}`],
+            [/^(.+) budget$/, value => `Προϋπολογισμός: ${value}`],
+            [/^(\d+) people$/, value => `${value} άτομα`],
+            [/^(\d+) picks? for (.+)$/, (count, date) => `${count} ${count === '1' ? 'επιλογή' : 'επιλογές'} για ${date}`],
+            [/^(\d+)% estimated fullness$/, value => `${value}% εκτιμώμενη πληρότητα`],
+            [/^(\d+)% fullness$/, value => `${value}% πληρότητα`],
+            [/^(.+) estimated fullness$/, value => `Εκτιμώμενη πληρότητα: ${value}`],
+            [/^(\d+) vote(?:s)?$/, value => `${value} ${value === '1' ? 'ψήφος' : 'ψήφοι'}`],
+            [/^(\d+) signal(?:s)?$/, value => `${value} ${value === '1' ? 'σήμα' : 'σήματα'}`],
+            [/^(.+) removed from your plan$/, value => `${value} αφαιρέθηκε από το πρόγραμμά σας`],
+            [/^(.+) added to your plan at (.+)$/, (value, time) => `${value} προστέθηκε στο πρόγραμμά σας στις ${time}`],
+            [/^(.+) removed from your plan$/, value => `${value} αφαιρέθηκε από το πρόγραμμά σας`],
+            [/^(.+) added to your plan$/, value => `${value} προστέθηκε στο πρόγραμμά σας`],
+            [/^(.+) saved$/, value => `${value} αποθηκεύτηκε`],
+            [/^(.+) removed from saved$/, value => `${value} αφαιρέθηκε από τα αποθηκευμένα`],
+            [/^Invitation sent to (.+)$/, value => `Η πρόσκληση στάλθηκε στον/στην ${value}`],
+            [/^(.+) is now your friend$/, value => `Ο/Η ${value} είναι πλέον φίλος/η σας`],
+            [/^(.+) removed from your friends$/, value => `Ο/Η ${value} αφαιρέθηκε από τους φίλους σας`],
+            [/^Visit time updated to (.+)$/, value => `Η ώρα επίσκεψης ενημερώθηκε στις ${value}`],
+            [/^Could not (.+): (.+)$/, (action, error) => `Δεν ήταν δυνατή η ${action}: ${error}`],
+            [/^No sample venue listed in (.+) yet$/, value => `Δεν έχει καταχωριστεί δείγμα μέρους στην περιοχή ${value} ακόμα`],
+            [/^You've shown interest (\d+) (time|times)(.*)$/, (count, unit, suffix) => `Έχετε δείξει ενδιαφέρον ${count} ${count === '1' ? 'φορά' : 'φορές'}${suffix ? ' · επίσης ταιριάζει με τη σημερινή διάθεση' : ''}`],
+            [/^(.+) — a shared Exo Repo plan\.$/, value => `${value} — κοινό πρόγραμμα Exo Repo.`],
+            [/^My Exo Repo plan for (.+)\.$/, value => `Το πρόγραμμα Exo Repo μου για ${value}.`],
+            [/^Plan by (.+)\.$/, value => `Πρόγραμμα του/της ${value}.`],
+            [/^Friends: (.+)$/, value => `Φίλοι: ${value}`],
+            [/^Votes:\n(.+)$/, value => `Ψήφοι:\n${value}`]
+          ]
+        : [
+            [/^Βρείτε μέρος στην περιοχή (.+) για τη διάθεση που έχετε σήμερα\.$/, value => `Find a place in ${value} for the mood you're in today.`],
+            [/^Διάθεση: (.+)$/, value => `${value} mood`],
+            [/^Προϋπολογισμός: (.+)$/, value => `${value} budget`],
+            [/^(\d+) άτομα$/, value => `${value} people`],
+            [/^(\d+) (επιλογή|επιλογές) για (.+)$/, (count, _unit, date) => `${count} ${count === '1' ? 'pick' : 'picks'} for ${date}`],
+            [/^(\d+)% εκτιμώμενη πληρότητα$/, value => `${value}% estimated fullness`],
+            [/^(\d+)% πληρότητα$/, value => `${value}% fullness`],
+            [/^Εκτιμώμενη πληρότητα: (.+)$/, value => `${value} estimated fullness`],
+            [/^(\d+) (ψήφος|ψήφοι)$/, (count, _unit) => `${count} ${count === '1' ? 'vote' : 'votes'}`],
+            [/^(\d+) (σήμα|σήματα)$/, (count, _unit) => `${count} ${count === '1' ? 'signal' : 'signals'}`],
+            [/^(.+) αφαιρέθηκε από το πρόγραμμά σας$/, value => `${value} removed from your plan`],
+            [/^(.+) προστέθηκε στο πρόγραμμά σας στις (.+)$/, (value, time) => `${value} added to your plan at ${time}`],
+            [/^(.+) προστέθηκε στο πρόγραμμά σας$/, value => `${value} added to your plan`],
+            [/^(.+) αποθηκεύτηκε$/, value => `${value} saved`],
+            [/^(.+) αφαιρέθηκε από τα αποθηκευμένα$/, value => `${value} removed from saved`],
+            [/^Η πρόσκληση στάλθηκε στον\/στην (.+)$/, value => `Invitation sent to ${value}`],
+            [/^Ο\/Η (.+) είναι πλέον φίλος\/η σας$/, value => `${value} is now your friend`],
+            [/^Ο\/Η (.+) αφαιρέθηκε από τους φίλους σας$/, value => `${value} removed from your friends`],
+            [/^Η ώρα επίσκεψης ενημερώθηκε στις (.+)$/, value => `Visit time updated to ${value}`],
+            [/^Δεν ήταν δυνατή η (.+): (.+)$/, (action, error) => `Could not ${action}: ${error}`],
+            [/^Δεν έχει καταχωριστεί δείγμα μέρους στην περιοχή (.+) ακόμα$/, value => `No sample venue listed in ${value} yet`],
+            [/^Έχετε δείξει ενδιαφέρον (\d+) (φορά|φορές)(.*)$/, (count, _unit, suffix) => `You've shown interest ${count} ${count === '1' ? 'time' : 'times'}${suffix ? ' · also matches today’s vibe' : ''}`],
+            [/^(.+) — κοινό πρόγραμμα Exo Repo\.$/, value => `${value} — a shared Exo Repo plan.`],
+            [/^Το πρόγραμμα Exo Repo μου για (.+)\.$/, value => `My Exo Repo plan for ${value}.`],
+            [/^Πρόγραμμα του\/της (.+)\.$/, value => `Plan by ${value}.`],
+            [/^Φίλοι: (.+)$/, value => `Friends: ${value}`],
+            [/^Ψήφοι:\n(.+)$/, value => `Votes:\n${value}`]
+          ];
+
+      for (const [pattern, replacement] of dynamicPatterns) {
+        const match = pattern.exec(text);
+        if (match) return replacement(...match.slice(1));
+      }
+
+      const fragments = targetLanguage === 'el' ? phraseTranslations : reversePhraseTranslations;
+      let translated = text;
+      for (const [sourcePhrase, targetPhrase] of Object.entries(fragments).sort((a, b) => b[0].length - a[0].length)) {
+        translated = translated.split(sourcePhrase).join(targetPhrase);
+      }
+      return translated;
+    }
+
+    function applyLanguage(targetLanguage) {
+      language = targetLanguage;
+      document.documentElement.lang = targetLanguage;
+      document.title = translateText(document.title);
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      const nodes = [];
+      while (walker.nextNode()) nodes.push(walker.currentNode);
+      for (const node of nodes) {
+        if (node.parentElement?.closest('script, style, [data-no-translate]')) continue;
+        const translated = translateText(node.nodeValue);
+        if (translated !== node.nodeValue) node.nodeValue = translated;
+      }
+      for (const element of document.querySelectorAll('[placeholder], [aria-label]')) {
+        if (element.hasAttribute('placeholder')) {
+          const translated = translateText(element.getAttribute('placeholder'));
+          if (translated !== element.getAttribute('placeholder')) element.setAttribute('placeholder', translated);
+        }
+        if (element.hasAttribute('aria-label')) {
+          const translated = translateText(element.getAttribute('aria-label'));
+          if (translated !== element.getAttribute('aria-label')) element.setAttribute('aria-label', translated);
+        }
+      }
+      const toggle = document.getElementById('languageToggle');
+      toggle.textContent = targetLanguage === 'el' ? 'English' : 'Ελληνικά';
+      toggle.setAttribute('aria-label', targetLanguage === 'el' ? 'Switch to English' : 'Αλλαγή στα Ελληνικά');
+      try {
+        localStorage.setItem(languageStorageKey, targetLanguage);
+      } catch {
+        // The language still changes for this session when storage is unavailable.
+      }
+    }
+
+    const translationObserver = new MutationObserver(mutations => {
+      for (const mutation of mutations) {
+        if (mutation.type === 'attributes') {
+          const element = mutation.target;
+          if (mutation.attributeName === 'placeholder' && element.hasAttribute('placeholder')) {
+            const translated = translateText(element.getAttribute('placeholder'));
+            if (translated !== element.getAttribute('placeholder')) element.setAttribute('placeholder', translated);
+          }
+          if (mutation.attributeName === 'aria-label' && element.hasAttribute('aria-label')) {
+            const translated = translateText(element.getAttribute('aria-label'));
+            if (translated !== element.getAttribute('aria-label')) element.setAttribute('aria-label', translated);
+          }
+          continue;
+        }
+        if (mutation.type === 'characterData') {
+          const translated = translateText(mutation.target.nodeValue);
+          if (translated !== mutation.target.nodeValue) mutation.target.nodeValue = translated;
+          continue;
+        }
+        for (const node of mutation.addedNodes) {
+          if (node.nodeType === Node.TEXT_NODE) {
+            const translated = translateText(node.nodeValue);
+            if (translated !== node.nodeValue) node.nodeValue = translated;
+          } else if (node.nodeType === Node.ELEMENT_NODE) {
+            if (node.closest('script, style, [data-no-translate]')) continue;
+            const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+            while (walker.nextNode()) {
+              const translated = translateText(walker.currentNode.nodeValue);
+              if (translated !== walker.currentNode.nodeValue) walker.currentNode.nodeValue = translated;
+            }
+            for (const element of node.matches('[placeholder], [aria-label]')
+              ? [node, ...node.querySelectorAll('[placeholder], [aria-label]')]
+              : node.querySelectorAll('[placeholder], [aria-label]')) {
+              if (element.hasAttribute('placeholder')) {
+                const translated = translateText(element.getAttribute('placeholder'));
+                if (translated !== element.getAttribute('placeholder')) element.setAttribute('placeholder', translated);
+              }
+              if (element.hasAttribute('aria-label')) {
+                const translated = translateText(element.getAttribute('aria-label'));
+                if (translated !== element.getAttribute('aria-label')) element.setAttribute('aria-label', translated);
+              }
+            }
+          }
+        }
+      }
+    });
+
     const categories = [
       { id: 'live-music', name: 'Live music', icon: '🎸', detail: 'Gigs, jazz bars & live sets', crowd: 91, price: 2, moods: ['social', 'energetic', 'adventurous'], appetites: ['drinks', 'light', 'hungry'], tint: '#f8dfd5' },
       { id: 'dancing', name: 'Dancing & clubs', icon: '🪩', detail: 'Dance floors & late nights', crowd: 84, price: 2, moods: ['social', 'energetic'], appetites: ['drinks'], tint: '#e8dff8' },
@@ -630,6 +1032,9 @@ git    .plan-section-label { margin: 18px 2px 8px; color: var(--muted); font-siz
       { id: 'tailor-made', name: 'Tailor Made', category: 'cafes', additionalCategories: ['board-game-cafes'], area: 'Kallithea', region: 'South Athens', crowd: 43, price: 1, description: 'A laid-back café with coffee, light bites, and a welcoming social atmosphere. Indicative hours: daily 09:00–22:00. Map: https://www.google.com/maps/search/?api=1&query=Tailor+Made+Cafe+Kallithea+Athens' },
       { id: 'snfcc', name: 'Stavros Niarchos Foundation Cultural Center', category: 'outdoors', additionalCategories: ['culture'], area: 'Kallithea', region: 'South Athens', crowd: 39, price: 1, description: 'A large park, waterfront promenade, and cultural complex for a relaxed day outdoors. Indicative hours: daily 06:00–22:00; venue hours vary. Map: https://www.google.com/maps/search/?api=1&query=Stavros+Niarchos+Foundation+Cultural+Center' },
       { id: 'schinias', name: 'Schinias beach and park', category: 'outdoors', area: 'Schinias', region: 'East Attica', crowd: 32, price: 1, description: 'A broad coastal park and beach for walking, swimming, and fresh air. Indicative hours: open 24 hours; facilities vary. Map: https://www.google.com/maps/search/?api=1&query=Schinias+Beach+Marathon+Greece' },
+      { id: 'vouliagmeni-lake', name: 'Lake Vouliagmeni', category: 'outdoors', area: 'Vouliagmeni', region: 'South Athens', crowd: 58, price: 2, description: 'A naturally warm lake set between rocky hills, with swimming and relaxed lakefront views. Indicative hours: daily; seasonal opening times apply. Map: https://www.google.com/maps/search/?api=1&query=Lake+Vouliagmeni+Athens' },
+      { id: 'sounio-coast', name: 'Sounio coastal walk', category: 'outdoors', area: 'Sounio', region: 'East Attica', crowd: 34, price: 1, description: 'A scenic coastal outing with sea views, walking paths, and sunset scenery near the Temple of Poseidon. Indicative hours: open 24 hours; site hours vary. Map: https://www.google.com/maps/search/?api=1&query=Sounio+Coastal+Walk+Greece' },
+      { id: 'parnitha-trails', name: 'Parnitha hiking trails', category: 'outdoors', area: 'Parnitha', region: 'West Attica', crowd: 27, price: 1, description: 'Forest trails, mountain viewpoints, and fresh-air walks in the Parnitha National Park. Indicative hours: open 24 hours; weather and trail conditions vary. Map: https://www.google.com/maps/search/?api=1&query=Parnitha+National+Park+Greece' },
       { id: 'escape-room-athens', name: 'Escape Room Athens', category: 'escape-rooms', area: 'Omonia', region: 'Athens Centre', crowd: 50, price: 2, description: 'A sample escape-room venue offering themed puzzles and team challenges. Sample hours: daily 10:00–22:00; booking required. Map: https://www.google.com/maps/search/?api=1&query=Escape+Room+Athens+Omonia' },
       { id: 'the-room-athens', name: 'The Room Athens', category: 'escape-rooms', area: 'Neos Kosmos', region: 'Athens Centre', crowd: 46, price: 2, description: 'A sample immersive puzzle experience for groups and friends. Sample hours: daily 11:00–23:00; booking required. Map: https://www.google.com/maps/search/?api=1&query=Escape+Rooms+Neos+Kosmos+Athens' },
       { id: 'danaos-cinema', name: 'Danaos Cinema', category: 'cinemas', area: 'Chalandri', region: 'North Athens', crowd: 51, price: 1, description: 'A well-known cinema in northern Athens with mainstream and arthouse screenings. Indicative hours: daily; screening times vary. Map: https://www.google.com/maps/search/?api=1&query=Danaos+Cinema+Chalandri' },
@@ -996,7 +1401,7 @@ git    .plan-section-label { margin: 18px 2px 8px; color: var(--muted); font-siz
 
     function formatDateLabel(isoDate) {
       if (!isValidIsoDate(isoDate)) return 'today';
-      return new Date(`${isoDate}T12:00:00`).toLocaleDateString('en-GB', {
+      return new Date(`${isoDate}T12:00:00`).toLocaleDateString(language === 'el' ? 'el-GR' : 'en-GB', {
         day: 'numeric',
         month: 'long',
         year: 'numeric'
@@ -1405,6 +1810,18 @@ git    .plan-section-label { margin: 18px 2px 8px; color: var(--muted); font-siz
 
     document.getElementById('showLogin').addEventListener('click', () => setAuthMode('login'));
     document.getElementById('showSignup').addEventListener('click', () => setAuthMode('signup'));
+    document.getElementById('languageToggle').addEventListener('click', () => {
+      applyLanguage(language === 'el' ? 'en' : 'el');
+      if (state.email && state.date) renderCategories();
+      if (state.email) {
+        renderExplore();
+        renderForYou();
+        renderSaved();
+        renderPlan();
+        renderFriends();
+      }
+      setAuthMode(authMode);
+    });
     document.getElementById('forgotPasswordButton').addEventListener('click', () => {
       const dialog = document.getElementById('passwordResetDialog');
       document.getElementById('passwordResetEmailForm').reset();
@@ -1855,6 +2272,14 @@ git    .plan-section-label { margin: 18px 2px 8px; color: var(--muted); font-siz
     } else {
       setAuthMode('signup');
     }
+    translationObserver.observe(document.body, {
+      childList: true,
+      characterData: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['placeholder', 'aria-label']
+    });
+    applyLanguage(language);
   </script>
 </body>
 </html>
