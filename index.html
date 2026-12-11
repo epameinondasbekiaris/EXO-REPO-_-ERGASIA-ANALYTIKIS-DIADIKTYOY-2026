@@ -151,7 +151,7 @@
       left: 0;
       display: grid;
       width: min(100%, 520px);
-      grid-template-columns: repeat(5, 1fr);
+      grid-template-columns: repeat(6, 1fr);
       margin: 0 auto;
       padding: 8px 10px max(8px, env(safe-area-inset-bottom));
       border-top: 1px solid var(--line);
@@ -212,6 +212,40 @@ git    .plan-section-label { margin: 18px 2px 8px; color: var(--muted); font-siz
     .plan-time { display: inline-flex; align-items: center; gap: 5px; margin-top: 6px; padding: 4px 8px; border-radius: 999px; background: #eef4df; color: #456229; font-size: 10px; font-weight: 800; }
     .plan-card-actions { display: grid; gap: 6px; }
     .plan-card-actions .small-button { min-width: 74px; }
+    .friends-panel { display: grid; gap: 13px; margin-top: 15px; }
+    .friend-form-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+    .friend-form-row input { min-width: 0; min-height: 48px; padding: 0 13px; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+    .friend-form-row .small-button { min-width: 88px; }
+    .section-card { padding: 15px; border: 1px solid var(--line); border-radius: 16px; background: #fff; }
+    .section-card h2 { margin: 0 0 11px; font-size: 16px; }
+    .section-card > p { margin: -5px 0 12px; color: var(--muted); font-size: 12px; line-height: 1.45; }
+    .friend-list, .group-plan-list { display: grid; gap: 9px; }
+    .friend-card, .group-plan-card { display: flex; align-items: center; gap: 10px; padding: 12px; border: 1px solid var(--line); border-radius: 13px; background: #f8faf5; }
+    .friend-avatar { display: grid; width: 38px; height: 38px; flex: 0 0 auto; place-items: center; border-radius: 50%; background: #eaf3d0; font-weight: 850; }
+    .friend-copy { min-width: 0; flex: 1; }
+    .friend-copy strong { display: block; overflow: hidden; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+    .friend-copy small { display: block; margin-top: 3px; color: var(--muted); font-size: 10px; }
+    .friend-actions { display: flex; gap: 6px; }
+    .friend-actions .small-button { min-width: 70px; }
+    .group-create { display: grid; gap: 12px; }
+    .choice-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+    .choice-grid .choice { min-height: 50px; padding: 8px; text-align: center; }
+    .choice-grid .choice strong { font-size: 11px; }
+    .group-plan-card { display: block; }
+    .group-plan-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+    .group-plan-head strong { display: block; font-size: 14px; }
+    .group-plan-head small { display: block; margin-top: 3px; color: var(--muted); font-size: 10px; }
+    .participant-list { display: flex; flex-wrap: wrap; gap: 5px; margin: 10px 0; }
+    .participant-chip { padding: 5px 8px; border-radius: 999px; background: #edf3de; color: #456229; font-size: 10px; font-weight: 750; }
+    .group-votes { display: grid; gap: 6px; }
+    .group-vote { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: #fff; font-size: 11px; }
+    .group-vote[aria-pressed="true"] { border-color: #9eb83d; background: #f5f9e9; }
+    .group-vote strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .group-vote span { flex: 0 0 auto; color: var(--green); font-weight: 800; }
+    .group-plan-actions { display: flex; gap: 7px; margin-top: 11px; }
+    .group-plan-actions .small-button { flex: 1; }
+    .plan-share-row { display: flex; justify-content: flex-end; margin: 10px 0 0; }
+    .plan-share-row .small-button { flex: 0 0 auto; min-width: 112px; }
     .detail-dialog { width: min(calc(100% - 28px), 440px); max-height: 85vh; padding: 22px; border: 0; border-radius: 20px; background: #fff; box-shadow: 0 24px 80px rgba(15,30,25,.25); }
     .detail-dialog::backdrop { background: rgba(15,30,25,.48); backdrop-filter: blur(3px); }
     .dialog-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
@@ -433,6 +467,61 @@ git    .plan-section-label { margin: 18px 2px 8px; color: var(--muted); font-siz
           </div>
           <div class="plan-list" id="planList"></div>
         </section>
+
+        <section id="friendsView" class="app-view" hidden aria-labelledby="friendsTitle">
+          <div class="view-header">
+            <p class="eyebrow">Plan together</p>
+            <h1 id="friendsTitle">Friends & groups.</h1>
+            <p class="intro">Invite friends by username, then vote together on the activities you want to do.</p>
+          </div>
+          <div class="friends-panel">
+            <section class="section-card" aria-labelledby="inviteFriendTitle">
+              <h2 id="inviteFriendTitle">Invite a friend</h2>
+              <p>Enter the username of an existing Exo Repo account on this browser.</p>
+              <form class="friend-form-row" id="friendInviteForm">
+                <input id="friendUsername" name="friendUsername" type="text" placeholder="@username" autocomplete="off" maxlength="40" required>
+                <button class="small-button strong" type="submit">Invite</button>
+              </form>
+              <p class="error" id="friendInviteError" role="alert" aria-live="polite"></p>
+            </section>
+
+            <section class="section-card" aria-labelledby="requestsTitle">
+              <h2 id="requestsTitle">Friend requests</h2>
+              <div class="friend-list" id="friendRequestsList"></div>
+            </section>
+
+            <section class="section-card" aria-labelledby="friendsListTitle">
+              <h2 id="friendsListTitle">Your friends</h2>
+              <div class="friend-list" id="friendsList"></div>
+            </section>
+
+            <section class="section-card" aria-labelledby="groupActivitiesTitle">
+              <h2 id="groupActivitiesTitle">Create a group activity</h2>
+              <p>Choose a few categories and invite friends to vote for their favourites.</p>
+              <form class="group-create" id="groupActivityForm">
+                <div class="field" style="margin:0">
+                  <label for="groupActivityTitle">Activity name</label>
+                  <input id="groupActivityTitle" name="groupActivityTitle" type="text" placeholder="Saturday with the group" maxlength="60" required>
+                </div>
+                <div>
+                  <span class="field-label">Categories</span>
+                  <div class="choice-grid" id="groupCategoryChoices"></div>
+                </div>
+                <div>
+                  <span class="field-label">Friends to invite</span>
+                  <div class="choice-grid" id="groupFriendChoices"></div>
+                </div>
+                <p class="error" id="groupActivityError" role="alert" aria-live="polite"></p>
+                <button class="primary" type="submit">Create group activity</button>
+              </form>
+            </section>
+
+            <section class="section-card" aria-labelledby="groupPlansTitle">
+              <h2 id="groupPlansTitle">Shared activities</h2>
+              <div class="group-plan-list" id="groupPlanList"></div>
+            </section>
+          </div>
+        </section>
       </section>
     </main>
     <nav class="app-nav" id="appNav" aria-label="Main navigation" hidden>
@@ -441,6 +530,7 @@ git    .plan-section-label { margin: 18px 2px 8px; color: var(--muted); font-siz
       <button class="tab-button" type="button" data-tab="for-you"><span class="tab-icon" aria-hidden="true">✦</span>For You</button>
       <button class="tab-button" type="button" data-tab="saved"><span class="tab-icon" aria-hidden="true">♡</span>Saved</button>
       <button class="tab-button" type="button" data-tab="plan"><span class="tab-icon" aria-hidden="true">☷</span>My plan</button>
+      <button class="tab-button" type="button" data-tab="friends"><span class="tab-icon" aria-hidden="true">♟</span>Friends</button>
     </nav>
   </div>
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
@@ -567,7 +657,7 @@ git    .plan-section-label { margin: 18px 2px 8px; color: var(--muted); font-siz
       { id: 'cine-athina', name: 'Cine Athina', category: 'cinemas', area: 'Monastiraki', region: 'Athens Centre', crowd: 50, price: 1, description: 'A central cinema offering a mix of mainstream and independent films. Indicative hours: daily; screening times vary. Map: https://www.google.com/maps/search/?api=1&query=Cine+Athina+Athens' }
     ];
 
-    const state = { email: '', username: '', region: '', mood: 'chill', appetite: '', budget: 2, groupSize: 2, date: '', sortDescending: true, selectedCategories: [], savedVenues: [], plannedVenues: [], plannedVisits: {}, activeFilter: 'all', search: '', currentVenue: '', pendingVisitVenue: '', interestCounts: Object.fromEntries(categories.map(category => [category.id, 0])), interestScores: Object.fromEntries(categories.map(category => [category.id, 0])) };
+    const state = { email: '', username: '', region: '', mood: 'chill', appetite: '', budget: 2, groupSize: 2, date: '', sortDescending: true, selectedCategories: [], savedVenues: [], plannedVenues: [], plannedVisits: {}, friends: [], friendRequestsIn: [], friendRequestsOut: [], groupPlans: [], activeFilter: 'all', search: '', currentVenue: '', pendingVisitVenue: '', interestCounts: Object.fromEntries(categories.map(category => [category.id, 0])), interestScores: Object.fromEntries(categories.map(category => [category.id, 0])) };
     const signupScreen = document.getElementById('signupScreen');
     const preferencesScreen = document.getElementById('preferencesScreen');
     const categoriesScreen = document.getElementById('categoriesScreen');
@@ -637,6 +727,10 @@ git    .plan-section-label { margin: 18px 2px 8px; color: var(--muted); font-siz
         savedVenues: state.savedVenues,
         plannedVenues: state.plannedVenues,
         plannedVisits: state.plannedVisits,
+        friends: state.friends,
+        friendRequestsIn: state.friendRequestsIn,
+        friendRequestsOut: state.friendRequestsOut,
+        groupPlans: state.groupPlans,
         interestCounts: state.interestCounts,
         interestScores: state.interestScores
       };
@@ -704,6 +798,18 @@ git    .plan-section-label { margin: 18px 2px 8px; color: var(--muted); font-siz
             state.plannedVenues.includes(id) && /^([01]\d|2[0-3]):[0-5]\d$/.test(time)
           ))
         : {};
+      state.friends = Array.isArray(profile.friends)
+        ? profile.friends.filter(username => typeof username === 'string')
+        : [];
+      state.friendRequestsIn = Array.isArray(profile.friendRequestsIn)
+        ? profile.friendRequestsIn.filter(request => request && typeof request.from === 'string')
+        : [];
+      state.friendRequestsOut = Array.isArray(profile.friendRequestsOut)
+        ? profile.friendRequestsOut.filter(request => request && typeof request.to === 'string')
+        : [];
+      state.groupPlans = Array.isArray(profile.groupPlans)
+        ? profile.groupPlans.filter(plan => plan && typeof plan.id === 'string' && Array.isArray(plan.categoryIds))
+        : [];
       state.interestCounts = { ...Object.fromEntries(categories.map(category => [category.id, 0])), ...(profile.interestCounts || {}) };
       state.interestScores = { ...Object.fromEntries(categories.map(category => [category.id, 0])), ...(profile.interestScores || {}) };
       document.getElementById('region').value = state.region;
@@ -717,6 +823,145 @@ git    .plan-section-label { margin: 18px 2px 8px; color: var(--muted); font-siz
         });
       }
       updateAccountHeader();
+    }
+
+    function escapeHtml(value) {
+      return String(value)
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&#039;');
+    }
+
+    function normalizeUsername(username) {
+      return username.trim().replace(/^@/, '').toLowerCase();
+    }
+
+    function findProfileByUsername(username) {
+      const normalized = normalizeUsername(username);
+      const profiles = readProfiles();
+      if (!profiles) return null;
+      const entry = Object.entries(profiles).find(([, profile]) =>
+        typeof profile.username === 'string' && normalizeUsername(profile.username) === normalized
+      );
+      return entry ? { email: entry[0], profile: entry[1] } : null;
+    }
+
+    function persistProfiles(profiles) {
+      try {
+        localStorage.setItem(profilesStorageKey, JSON.stringify(profiles));
+        return true;
+      } catch (error) {
+        showToast(`Could not save friend activity: ${error.message}`);
+        return false;
+      }
+    }
+
+    function syncGroupPlanToProfiles(plan) {
+      const profiles = readProfiles();
+      if (!profiles) return false;
+      for (const username of [plan.owner, ...plan.participants]) {
+        const match = Object.entries(profiles).find(([, profile]) =>
+          typeof profile.username === 'string' && normalizeUsername(profile.username) === normalizeUsername(username)
+        );
+        if (!match) continue;
+        const profile = match[1];
+        profile.groupPlans = Array.isArray(profile.groupPlans) ? profile.groupPlans : [];
+        profile.groupPlans = profile.groupPlans.filter(item => item.id !== plan.id);
+        profile.groupPlans.push(plan);
+      }
+      return persistProfiles(profiles);
+    }
+
+    function renderFriends() {
+      const requests = state.friendRequestsIn;
+      document.getElementById('friendRequestsList').innerHTML = requests.length
+        ? requests.map(request => `
+          <article class="friend-card">
+            <span class="friend-avatar" aria-hidden="true">${escapeHtml(request.from.charAt(0).toUpperCase())}</span>
+            <div class="friend-copy"><strong>${escapeHtml(request.from)}</strong><small>Wants to plan activities with you</small></div>
+            <div class="friend-actions">
+              <button class="small-button strong" type="button" data-accept-friend="${escapeHtml(request.id)}">Accept</button>
+              <button class="small-button" type="button" data-decline-friend="${escapeHtml(request.id)}">Decline</button>
+            </div>
+          </article>`).join('')
+        : '<div class="empty"><strong>No pending requests</strong><p>Invitations from other usernames will appear here.</p></div>';
+
+      document.getElementById('friendsList').innerHTML = state.friends.length
+        ? state.friends.map(username => `
+          <article class="friend-card">
+            <span class="friend-avatar" aria-hidden="true">${escapeHtml(username.charAt(0).toUpperCase())}</span>
+            <div class="friend-copy"><strong>${escapeHtml(username)}</strong><small>Friend · ready to plan together</small></div>
+            <button class="small-button" type="button" data-remove-friend="${escapeHtml(username)}">Remove</button>
+          </article>`).join('')
+        : '<div class="empty"><strong>Your friends will show up here</strong><p>Send an invitation by username to start planning together.</p></div>';
+
+      document.getElementById('groupCategoryChoices').innerHTML = categories.map(category => `
+        <button class="choice" type="button" data-group-category="${category.id}" aria-pressed="false">
+          <strong><span aria-hidden="true">${category.icon}</span> ${escapeHtml(category.name)}</strong>
+        </button>`).join('');
+      document.getElementById('groupFriendChoices').innerHTML = state.friends.length
+        ? state.friends.map(username => `
+          <button class="choice" type="button" data-group-friend="${escapeHtml(username)}" aria-pressed="false">
+            <strong>${escapeHtml(username)}</strong>
+          </button>`).join('')
+        : '<div class="empty" style="grid-column:1/-1;padding:12px"><p>Add a friend before creating a group activity.</p></div>';
+      renderGroupPlans();
+    }
+
+    function renderGroupPlans() {
+      const list = document.getElementById('groupPlanList');
+      if (!state.groupPlans.length) {
+        list.innerHTML = '<div class="empty"><strong>No shared activities yet</strong><p>Create one above and invite friends to choose their favourite categories.</p></div>';
+        return;
+      }
+      list.innerHTML = state.groupPlans.map(plan => {
+        const participantNames = [plan.owner, ...plan.participants].filter((name, index, names) =>
+          names.findIndex(item => normalizeUsername(item) === normalizeUsername(name)) === index
+        );
+        const categoryButtons = plan.categoryIds.map(categoryId => {
+          const category = categories.find(item => item.id === categoryId);
+          if (!category) return '';
+          const voterNames = Object.entries(plan.votes || {})
+            .filter(([, votes]) => Array.isArray(votes) && votes.includes(categoryId))
+            .map(([username]) => username);
+          const voted = voterNames.some(username => normalizeUsername(username) === normalizeUsername(state.username));
+          return `<button class="group-vote" type="button" data-group-vote="${escapeHtml(plan.id)}" data-category="${category.id}" aria-pressed="${voted}">
+            <strong>${category.icon} ${escapeHtml(category.name)}</strong><span>${voterNames.length} vote${voterNames.length === 1 ? '' : 's'}</span>
+          </button>`;
+        }).join('');
+        const isOwner = normalizeUsername(plan.owner) === normalizeUsername(state.username);
+        return `<article class="group-plan-card">
+          <div class="group-plan-head">
+            <div><strong>${escapeHtml(plan.title)}</strong><small>${isOwner ? 'You created this group activity' : `Created by ${escapeHtml(plan.owner)}`}</small></div>
+          </div>
+          <div class="participant-list">${participantNames.map(username => `<span class="participant-chip">${escapeHtml(username)}</span>`).join('')}</div>
+          <div class="group-votes">${categoryButtons}</div>
+          <div class="group-plan-actions">
+            <button class="small-button strong" type="button" data-share-group="${escapeHtml(plan.id)}">↗ Share plan</button>
+            ${isOwner ? `<button class="small-button" type="button" data-delete-group="${escapeHtml(plan.id)}">Delete activity</button>` : ''}
+          </div>
+        </article>`;
+      }).join('');
+    }
+
+    function getGroupPlanText(plan) {
+      const participants = [plan.owner, ...plan.participants].filter((name, index, names) =>
+        names.findIndex(item => normalizeUsername(item) === normalizeUsername(name)) === index
+      );
+      const voteSummary = plan.categoryIds.map(categoryId => {
+        const category = categories.find(item => item.id === categoryId);
+        const voteCount = Object.values(plan.votes || {}).filter(votes =>
+          Array.isArray(votes) && votes.includes(categoryId)
+        ).length;
+        return category ? `- ${category.name}: ${voteCount} vote${voteCount === 1 ? '' : 's'}` : '';
+      }).filter(Boolean).join('\n');
+      return [
+        `${plan.title} — a shared Exo Repo plan.`,
+        `\nFriends: ${participants.join(', ')}`,
+        `\nVotes:\n${voteSummary}`
+      ].join('\n');
     }
 
     function crowdInfo(level) {
@@ -817,7 +1062,7 @@ git    .plan-section-label { margin: 18px 2px 8px; color: var(--muted); font-siz
     }
 
     function showAppTab(tab) {
-      const views = { today: 'todayView', explore: 'exploreView', 'for-you': 'forYouView', saved: 'savedView', plan: 'planView' };
+      const views = { today: 'todayView', explore: 'exploreView', 'for-you': 'forYouView', saved: 'savedView', plan: 'planView', friends: 'friendsView' };
       for (const [name, id] of Object.entries(views)) document.getElementById(id).hidden = name !== tab;
       document.querySelectorAll('[data-tab]').forEach(button => {
         if (button.dataset.tab === tab) button.setAttribute('aria-current', 'page');
@@ -827,6 +1072,7 @@ git    .plan-section-label { margin: 18px 2px 8px; color: var(--muted); font-siz
       if (tab === 'for-you') renderForYou();
       if (tab === 'saved') renderSaved();
       if (tab === 'plan') renderPlan();
+      if (tab === 'friends') renderFriends();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
@@ -935,8 +1181,52 @@ git    .plan-section-label { margin: 18px 2px 8px; color: var(--muted); font-siz
         ...(categoryItems.length ? [`<p class="plan-section-label">Category picks · no time set</p>`, ...categoryItems] : [])
       ];
       document.getElementById('planList').innerHTML = items.length
-        ? `<p class="plan-summary">${items.length} ${items.length === 1 ? 'pick' : 'picks'} for ${formatDateLabel(state.date)}</p>${items.join('')}`
+        ? `<p class="plan-summary">${items.length} ${items.length === 1 ? 'pick' : 'picks'} for ${formatDateLabel(state.date)}</p>${items.join('')}<div class="plan-share-row"><button class="small-button strong" type="button" data-share-personal-plan>↗ Share plan</button></div>`
         : '<div class="empty"><strong>Your plan is ready when you are</strong><p>Choose a category or add a place from Explore to start your plan.</p><button class="small-button strong" type="button" data-open-tab="explore" style="margin-top:13px">Explore places</button></div>';
+    }
+
+    async function sharePlan(title, text) {
+      const shareData = { title, text };
+      try {
+        if (navigator.share) {
+          await navigator.share(shareData);
+          showToast('Plan shared');
+          return;
+        }
+        if (navigator.clipboard?.writeText) {
+          await navigator.clipboard.writeText(`${title}\n\n${text}`);
+          showToast('Plan copied. Paste it into any social app.');
+          return;
+        }
+        const temporaryInput = document.createElement('textarea');
+        temporaryInput.value = `${title}\n\n${text}`;
+        temporaryInput.style.position = 'fixed';
+        temporaryInput.style.opacity = '0';
+        document.body.appendChild(temporaryInput);
+        temporaryInput.select();
+        const copied = document.execCommand('copy');
+        temporaryInput.remove();
+        showToast(copied ? 'Plan copied. Paste it into any social app.' : 'Sharing is not available in this browser.');
+      } catch (error) {
+        if (error.name !== 'AbortError') showToast(`Could not share the plan: ${error.message}`);
+      }
+    }
+
+    function getPersonalPlanText() {
+      const venueLines = venues
+        .filter(venue => state.plannedVenues.includes(venue.id))
+        .sort((a, b) => (state.plannedVisits[a.id] || '99:99').localeCompare(state.plannedVisits[b.id] || '99:99'))
+        .map(venue => `- ${venue.name} (${venue.area})${state.plannedVisits[venue.id] ? ` at ${state.plannedVisits[venue.id]}` : ''}`);
+      const categoryLines = state.selectedCategories
+        .map(categoryId => categories.find(category => category.id === categoryId))
+        .filter(Boolean)
+        .map(category => `- ${category.name}`);
+      return [
+        `My Exo Repo plan for ${formatDateLabel(state.date)}.`,
+        venueLines.length ? `\nPlaces:\n${venueLines.join('\n')}` : '',
+        categoryLines.length ? `\nActivities:\n${categoryLines.join('\n')}` : '',
+        `\nPlan by ${state.username}.`
+      ].filter(Boolean).join('\n');
     }
 
     function openVenue(id) {
@@ -1062,9 +1352,14 @@ git    .plan-section-label { margin: 18px 2px 8px; color: var(--muted); font-siz
         error.textContent = 'An account already exists for this email. Choose Log In instead.';
         return;
       }
+      const username = document.getElementById('username').value.trim();
+      if (findProfileByUsername(username)) {
+        error.textContent = 'That username is already in use. Choose a different username.';
+        return;
+      }
       error.textContent = '';
       state.email = email;
-      state.username = document.getElementById('username').value.trim();
+      state.username = username;
       state.region = document.getElementById('region').value;
       document.getElementById('dailyRegion').value = state.region;
       document.getElementById('password').value = '';
@@ -1194,6 +1489,10 @@ git    .plan-section-label { margin: 18px 2px 8px; color: var(--muted); font-siz
       state.savedVenues = [];
       state.plannedVenues = [];
       state.plannedVisits = {};
+      state.friends = [];
+      state.friendRequestsIn = [];
+      state.friendRequestsOut = [];
+      state.groupPlans = [];
       state.pendingVisitVenue = '';
       state.interestCounts = Object.fromEntries(categories.map(category => [category.id, 0]));
       state.interestScores = Object.fromEntries(categories.map(category => [category.id, 0]));
@@ -1295,6 +1594,209 @@ git    .plan-section-label { margin: 18px 2px 8px; color: var(--muted); font-siz
       }
       const openTab = event.target.closest('[data-open-tab]');
       if (openTab) showAppTab(openTab.dataset.openTab);
+      const sharePersonalPlan = event.target.closest('[data-share-personal-plan]');
+      if (sharePersonalPlan) {
+        sharePlan('My Exo Repo plan', getPersonalPlanText());
+      }
+    });
+
+    document.getElementById('friendInviteForm').addEventListener('submit', event => {
+      event.preventDefault();
+      const error = document.getElementById('friendInviteError');
+      const username = document.getElementById('friendUsername').value.trim();
+      const normalized = normalizeUsername(username);
+      if (!normalized) {
+        error.textContent = 'Enter a username.';
+        return;
+      }
+      if (normalized === normalizeUsername(state.username)) {
+        error.textContent = 'You cannot invite yourself.';
+        return;
+      }
+      const target = findProfileByUsername(username);
+      if (!target) {
+        error.textContent = 'No account was found with that username.';
+        return;
+      }
+      if (state.friends.some(friend => normalizeUsername(friend) === normalized)) {
+        error.textContent = 'This user is already your friend.';
+        return;
+      }
+      if (state.friendRequestsOut.some(request => normalizeUsername(request.to) === normalized)) {
+        error.textContent = 'A friend invitation is already pending.';
+        return;
+      }
+      const profiles = readProfiles();
+      if (!profiles) return;
+      const targetProfile = profiles[target.email];
+      if (!targetProfile) {
+        error.textContent = 'The invited account is no longer available.';
+        return;
+      }
+      const request = {
+        id: globalThis.crypto?.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`,
+        from: state.username,
+        to: target.profile.username,
+        createdAt: new Date().toISOString()
+      };
+      targetProfile.friendRequestsIn = Array.isArray(targetProfile.friendRequestsIn) ? targetProfile.friendRequestsIn : [];
+      targetProfile.friendRequestsIn.push(request);
+      profiles[state.email].friendRequestsOut = [...(profiles[state.email].friendRequestsOut || []), request];
+      if (!persistProfiles(profiles)) return;
+      state.friendRequestsOut.push(request);
+      document.getElementById('friendInviteForm').reset();
+      error.textContent = '';
+      renderFriends();
+      showToast(`Invitation sent to ${target.profile.username}`);
+    });
+
+    document.getElementById('friendsView').addEventListener('click', event => {
+      const categoryButton = event.target.closest('[data-group-category]');
+      if (categoryButton) {
+        const selected = categoryButton.getAttribute('aria-pressed') === 'true';
+        categoryButton.setAttribute('aria-pressed', String(!selected));
+        return;
+      }
+      const friendButton = event.target.closest('[data-group-friend]');
+      if (friendButton) {
+        const selected = friendButton.getAttribute('aria-pressed') === 'true';
+        friendButton.setAttribute('aria-pressed', String(!selected));
+        return;
+      }
+      const acceptButton = event.target.closest('[data-accept-friend]');
+      if (acceptButton) {
+        const request = state.friendRequestsIn.find(item => item.id === acceptButton.dataset.acceptFriend);
+        if (!request) return;
+        const profiles = readProfiles();
+        if (!profiles) return;
+        const sender = Object.entries(profiles).find(([, profile]) =>
+          typeof profile.username === 'string' && normalizeUsername(profile.username) === normalizeUsername(request.from)
+        );
+        if (!sender) {
+          showToast('That account is no longer available.');
+          return;
+        }
+        const senderProfile = sender[1];
+        const ownProfile = profiles[state.email];
+        senderProfile.friends = Array.isArray(senderProfile.friends) ? senderProfile.friends : [];
+        ownProfile.friends = Array.isArray(ownProfile.friends) ? ownProfile.friends : [];
+        if (!senderProfile.friends.some(name => normalizeUsername(name) === normalizeUsername(state.username))) senderProfile.friends.push(state.username);
+        if (!ownProfile.friends.some(name => normalizeUsername(name) === normalizeUsername(request.from))) ownProfile.friends.push(request.from);
+        senderProfile.friendRequestsOut = (senderProfile.friendRequestsOut || []).filter(item => item.id !== request.id);
+        ownProfile.friendRequestsIn = (ownProfile.friendRequestsIn || []).filter(item => item.id !== request.id);
+        if (!persistProfiles(profiles)) return;
+        state.friends = ownProfile.friends;
+        state.friendRequestsIn = ownProfile.friendRequestsIn;
+        renderFriends();
+        showToast(`${request.from} is now your friend`);
+        return;
+      }
+      const declineButton = event.target.closest('[data-decline-friend]');
+      if (declineButton) {
+        const request = state.friendRequestsIn.find(item => item.id === declineButton.dataset.declineFriend);
+        if (!request) return;
+        const profiles = readProfiles();
+        if (!profiles) return;
+        const sender = Object.entries(profiles).find(([, profile]) =>
+          typeof profile.username === 'string' && normalizeUsername(profile.username) === normalizeUsername(request.from)
+        );
+        if (sender) sender[1].friendRequestsOut = (sender[1].friendRequestsOut || []).filter(item => item.id !== request.id);
+        profiles[state.email].friendRequestsIn = (profiles[state.email].friendRequestsIn || []).filter(item => item.id !== request.id);
+        if (!persistProfiles(profiles)) return;
+        state.friendRequestsIn = profiles[state.email].friendRequestsIn;
+        renderFriends();
+        showToast('Friend request declined');
+        return;
+      }
+      const removeButton = event.target.closest('[data-remove-friend]');
+      if (removeButton) {
+        const username = removeButton.dataset.removeFriend;
+        const profiles = readProfiles();
+        if (!profiles) return;
+        const friend = Object.entries(profiles).find(([, profile]) =>
+          typeof profile.username === 'string' && normalizeUsername(profile.username) === normalizeUsername(username)
+        );
+        if (friend) friend[1].friends = (friend[1].friends || []).filter(name => normalizeUsername(name) !== normalizeUsername(state.username));
+        profiles[state.email].friends = (profiles[state.email].friends || []).filter(name => normalizeUsername(name) !== normalizeUsername(username));
+        if (!persistProfiles(profiles)) return;
+        state.friends = profiles[state.email].friends;
+        renderFriends();
+        showToast(`${username} removed from your friends`);
+        return;
+      }
+      const voteButton = event.target.closest('[data-group-vote]');
+      if (voteButton) {
+        const plan = state.groupPlans.find(item => item.id === voteButton.dataset.groupVote);
+        if (!plan) return;
+        plan.votes = plan.votes && typeof plan.votes === 'object' ? plan.votes : {};
+        const userKey = state.username;
+        const existing = Array.isArray(plan.votes[userKey]) ? plan.votes[userKey] : [];
+        plan.votes[userKey] = existing.includes(voteButton.dataset.category)
+          ? existing.filter(id => id !== voteButton.dataset.category)
+          : [...existing, voteButton.dataset.category];
+        if (!syncGroupPlanToProfiles(plan) || !saveProfile()) return;
+        renderGroupPlans();
+        return;
+      }
+      const deleteButton = event.target.closest('[data-delete-group]');
+      if (deleteButton) {
+        const plan = state.groupPlans.find(item => item.id === deleteButton.dataset.deleteGroup);
+        if (!plan || normalizeUsername(plan.owner) !== normalizeUsername(state.username)) return;
+        const profiles = readProfiles();
+        if (!profiles) return;
+        for (const username of [plan.owner, ...plan.participants]) {
+          const match = Object.entries(profiles).find(([, profile]) =>
+            typeof profile.username === 'string' && normalizeUsername(profile.username) === normalizeUsername(username)
+          );
+          if (match) match[1].groupPlans = (match[1].groupPlans || []).filter(item => item.id !== plan.id);
+        }
+        if (!persistProfiles(profiles)) return;
+        state.groupPlans = state.groupPlans.filter(item => item.id !== plan.id);
+        renderGroupPlans();
+        showToast('Group activity deleted');
+        return;
+      }
+      const shareGroupButton = event.target.closest('[data-share-group]');
+      if (shareGroupButton) {
+        const plan = state.groupPlans.find(item => item.id === shareGroupButton.dataset.shareGroup);
+        if (plan) sharePlan(plan.title, getGroupPlanText(plan));
+      }
+    });
+
+    document.getElementById('groupActivityForm').addEventListener('submit', event => {
+      event.preventDefault();
+      const error = document.getElementById('groupActivityError');
+      const title = document.getElementById('groupActivityTitle').value.trim();
+      const categoryIds = [...document.querySelectorAll('[data-group-category][aria-pressed="true"]')].map(button => button.dataset.groupCategory);
+      const participants = [...document.querySelectorAll('[data-group-friend][aria-pressed="true"]')].map(button => button.dataset.groupFriend);
+      if (!title) {
+        error.textContent = 'Give your group activity a name.';
+        return;
+      }
+      if (!categoryIds.length) {
+        error.textContent = 'Choose at least one activity category.';
+        return;
+      }
+      if (!participants.length) {
+        error.textContent = 'Choose at least one friend to invite.';
+        return;
+      }
+      const plan = {
+        id: globalThis.crypto?.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`,
+        title,
+        owner: state.username,
+        participants,
+        categoryIds,
+        votes: { [state.username]: [] },
+        createdAt: new Date().toISOString()
+      };
+      if (!syncGroupPlanToProfiles(plan)) return;
+      state.groupPlans.push(plan);
+      if (!saveProfile()) return;
+      document.getElementById('groupActivityForm').reset();
+      error.textContent = '';
+      renderFriends();
+      showToast('Group activity created and shared');
     });
 
     document.getElementById('closeDialog').addEventListener('click', () => document.getElementById('venueDialog').close());
