@@ -206,6 +206,12 @@
     .interest-count { flex: 0 0 auto; color: var(--green); font-size: 10px; font-weight: 800; text-align: right; }
     .recommendation-card .small-button { width: 100%; margin-top: 12px; }
     .plan-summary { margin: -7px 0 18px; color: var(--muted); font-size: 13px; }
+git    .plan-section-label { margin: 18px 2px 8px; color: var(--muted); font-size: 10px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; }
+    .plan-section-label:first-of-type { margin-top: 0; }
+    .plan-card .venue-copy small { line-height: 1.45; }
+    .plan-time { display: inline-flex; align-items: center; gap: 5px; margin-top: 6px; padding: 4px 8px; border-radius: 999px; background: #eef4df; color: #456229; font-size: 10px; font-weight: 800; }
+    .plan-card-actions { display: grid; gap: 6px; }
+    .plan-card-actions .small-button { min-width: 74px; }
     .detail-dialog { width: min(calc(100% - 28px), 440px); max-height: 85vh; padding: 22px; border: 0; border-radius: 20px; background: #fff; box-shadow: 0 24px 80px rgba(15,30,25,.25); }
     .detail-dialog::backdrop { background: rgba(15,30,25,.48); backdrop-filter: blur(3px); }
     .dialog-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
@@ -214,6 +220,13 @@
     .detail-dialog p { color: #647168; font-size: 14px; line-height: 1.55; }
     .detail-dialog .field-hint { color: var(--muted); font-size: 11px; }
     .detail-dialog .error { color: #a83e32; font-size: 12px; }
+    .venue-info-grid { display: grid; gap: 10px; margin: 18px 0; }
+    .venue-info-card { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 11px; align-items: start; padding: 13px; border: 1px solid var(--line); border-radius: 12px; background: #f8faf5; }
+    .venue-info-icon { display: grid; width: 34px; height: 34px; place-items: center; border-radius: 10px; background: #eaf3d0; font-size: 17px; }
+    .venue-info-card strong { display: block; margin-bottom: 3px; font-size: 12px; }
+    .venue-info-card p { margin: 0; color: #58655d; font-size: 12px; line-height: 1.45; }
+    .venue-info-card a { display: inline-flex; align-items: center; gap: 5px; color: #365d3f; font-size: 12px; font-weight: 800; text-decoration: none; }
+    .venue-info-card a:hover { text-decoration: underline; }
     @keyframes fade-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
 
     @media (min-width: 700px) {
@@ -296,7 +309,8 @@
         <form id="preferencesForm">
           <div class="day-bar">
             <label for="planDate">Planning for</label>
-            <input id="planDate" name="planDate" type="date" required>
+            <input id="planDate" name="planDate" type="text" inputmode="numeric" placeholder="DD/MM/YYYY" pattern="\d{2}/\d{2}/\d{4}" required aria-describedby="planDateHint">
+            <p class="field-hint" id="planDateHint">Use day/month/year.</p>
           </div>
 
           <fieldset style="border:0;padding:0;margin:0">
@@ -434,7 +448,20 @@
     <div class="dialog-top"><h2 id="dialogTitle"></h2><button class="dialog-close" id="closeDialog" type="button" aria-label="Close place details">×</button></div>
     <p id="dialogDetails"></p>
     <p id="dialogDescription"></p>
+    <div class="venue-info-grid" id="dialogVenueInfo"></div>
     <div class="venue-actions"><button class="small-button" id="dialogSave" type="button">♡ Save place</button><button class="small-button strong" id="dialogPlan" type="button">Add to my plan</button></div>
+  </dialog>
+  <dialog class="detail-dialog" id="visitTimeDialog" aria-labelledby="visitTimeTitle">
+    <div class="dialog-top"><h2 id="visitTimeTitle">Choose your visit time</h2><button class="dialog-close" id="closeVisitTime" type="button" aria-label="Close visit time">×</button></div>
+    <p id="visitTimeVenue" class="field-hint"></p>
+    <form id="visitTimeForm">
+      <div class="field">
+        <label for="visitTime">Time</label>
+        <input id="visitTime" name="visitTime" type="time" required>
+      </div>
+      <p class="error" id="visitTimeError" role="alert" aria-live="polite"></p>
+      <button class="primary" type="submit">Save time</button>
+    </form>
   </dialog>
   <dialog class="detail-dialog" id="passwordResetDialog" aria-labelledby="passwordResetTitle">
     <div class="dialog-top">
@@ -484,24 +511,63 @@
     ];
 
     const venues = [
-      { id: 'gazarte', name: 'Gazarte', category: 'live-music', area: 'Gazi', region: 'Athens Centre', crowd: 91, price: 2, description: 'Live performances and rooftop views in the heart of Gazi.' },
-      { id: 'six-dogs', name: 'six d.o.g.s', category: 'bars', area: 'Monastiraki', region: 'Athens Centre', crowd: 77, price: 2, description: 'A creative all-day bar, garden courtyard, and live music venue.' },
-      { id: 'studio-24', name: 'Studio 24 Athens', category: 'dancing', additionalCategories: ['nightclubs-nightlife'], area: 'Gazi', region: 'Athens Centre', crowd: 84, price: 2, description: 'A late-night dance spot for big sounds and a high-energy crowd.' },
-      { id: 'a-for-athens', name: 'A for Athens', category: 'bars', additionalCategories: ['chill-drink-spots'], area: 'Monastiraki', region: 'Athens Centre', crowd: 75, price: 3, description: 'A rooftop cocktail bar with a view over the Acropolis and the city.' },
-      { id: 'taverna-psyrri', name: 'Taverna tou Psyrri', category: 'dining', additionalCategories: ['mezedopoleia-koutoukia'], area: 'Psyrri', region: 'Athens Centre', crowd: 68, price: 2, description: 'A neighborhood spot for traditional meze, house wine, and long conversations.' },
-      { id: 'cine-thisio', name: 'Cine Thisio', category: 'culture', additionalCategories: ['cinemas'], area: 'Thissio', region: 'Athens Centre', crowd: 53, price: 1, description: 'An open-air cinema with an Acropolis view on a warm evening.' },
-      { id: 'playce-panormou', name: 'Playce Panormou', category: 'cafes', additionalCategories: ['board-game-cafes'], area: 'Panormou', region: 'North Athens', crowd: 42, price: 1, description: 'A friendly board game cafe with snacks and plenty of time to play.' },
-      { id: 'athens-bowling', name: 'Athens Bowling Center', category: 'outdoors', additionalCategories: ['bowling-billiards'], area: 'Marousi', region: 'North Athens', crowd: 37, price: 2, description: 'Bowling, billiards, and arcade games for a playful group outing.' },
-      { id: 'theatro-technis', name: 'Theatro Technis', category: 'culture', additionalCategories: ['theaters'], area: 'Exarchia', region: 'Athens Centre', crowd: 59, price: 2, description: 'An intimate theatre with a programme of Greek and international plays.' },
-      { id: 'lockhill', name: 'Lockhill Escape Rooms', category: 'escape-rooms', area: 'Ampelokipoi', region: 'Athens Centre', crowd: 48, price: 2, description: 'Immersive escape room adventures with themed sets and puzzles for teams.' },
-      { id: 'piraeus-marina', name: 'Marina-side aperitivo', category: 'bars', area: 'Piraeus Marina', region: 'Piraeus', crowd: 62, price: 2, description: 'A sample harbor-side pick for a relaxed drink near the water.' },
-      { id: 'flisvos-walk', name: 'Flisvos waterfront', category: 'outdoors', area: 'Palaio Faliro', region: 'South Athens', crowd: 35, price: 1, description: 'A sample seaside stroll with room to slow down and catch the breeze.' },
-      { id: 'peristeri-meze', name: 'Peristeri meze night', category: 'dining', additionalCategories: ['mezedopoleia-koutoukia'], area: 'Peristeri', region: 'West Athens', crowd: 57, price: 2, description: 'A sample neighborhood taverna pick for shareable plates and a long dinner.' },
-      { id: 'rafina-table', name: 'Rafina harbour table', category: 'dining', area: 'Rafina', region: 'East Attica', crowd: 48, price: 2, description: 'A sample harbor-side meal pick for an easy-going evening.' },
-      { id: 'elefsina-arts', name: 'Elefsina arts quarter', category: 'culture', area: 'Elefsina', region: 'West Attica', crowd: 31, price: 1, description: 'A sample culture stop for a quieter change of scene.' }
+      { id: 'gazarte', name: 'Gazarte', category: 'live-music', area: 'Gazi', region: 'Athens Centre', crowd: 91, price: 2, description: 'Live performances and rooftop views in the heart of Gazi. Indicative hours: daily 18:00–02:00; event schedule varies. Map: https://www.google.com/maps/search/?api=1&query=Gazarte+Athens' },
+      { id: 'six-dogs', name: 'six d.o.g.s', category: 'bars', area: 'Monastiraki', region: 'Athens Centre', crowd: 77, price: 2, description: 'A creative all-day bar, garden courtyard, and live music venue. Indicative hours: daily 09:00–02:00. Map: https://www.google.com/maps/search/?api=1&query=six+d.o.g.s+Athens' },
+      { id: 'studio-24', name: 'Studio 24 Athens', category: 'dancing', additionalCategories: ['nightclubs-nightlife'], area: 'Gazi', region: 'Athens Centre', crowd: 84, price: 2, description: 'A late-night dance spot for big sounds and a high-energy crowd. Indicative hours: Thu–Sat 23:00–06:00; event schedule varies. Map: https://www.google.com/maps/search/?api=1&query=Studio+24+Athens' },
+      { id: 'a-for-athens', name: 'A for Athens', category: 'bars', additionalCategories: ['chill-drink-spots'], area: 'Monastiraki', region: 'Athens Centre', crowd: 75, price: 3, description: 'A rooftop cocktail bar with a view over the Acropolis and the city. Indicative hours: daily 08:00–01:00. Map: https://www.google.com/maps/search/?api=1&query=A+for+Athens+Monastiraki' },
+      { id: 'taverna-psyrri', name: 'Taverna tou Psyrri', category: 'dining', additionalCategories: ['mezedopoleia-koutoukia'], area: 'Psyrri', region: 'Athens Centre', crowd: 68, price: 2, description: 'A neighborhood spot for traditional meze, house wine, and long conversations. Indicative hours: daily 12:00–00:00. Map: https://www.google.com/maps/search/?api=1&query=Taverna+tou+Psyrri+Athens' },
+      { id: 'cine-thisio', name: 'Cine Thisio', category: 'culture', additionalCategories: ['cinemas'], area: 'Thissio', region: 'Athens Centre', crowd: 53, price: 1, description: 'An open-air cinema with an Acropolis view on a warm evening. Indicative hours: daily; screening times vary. Map: https://www.google.com/maps/search/?api=1&query=Cine+Thisio+Athens' },
+      { id: 'playce-panormou', name: 'Playce Panormou', category: 'cafes', additionalCategories: ['board-game-cafes'], area: 'Panormou', region: 'North Athens', crowd: 42, price: 1, description: 'A friendly board game cafe with snacks and plenty of time to play. Indicative hours: daily 11:00–23:00. Map: https://www.google.com/maps/search/?api=1&query=Playce+Panormou+Athens' },
+      { id: 'athens-bowling', name: 'Athens Bowling Center', category: 'outdoors', additionalCategories: ['bowling-billiards'], area: 'Marousi', region: 'North Athens', crowd: 37, price: 2, description: 'Bowling, billiards, and arcade games for a playful group outing. Indicative hours: daily 10:00–00:00. Map: https://www.google.com/maps/search/?api=1&query=Athens+Bowling+Center+Marousi' },
+      { id: 'theatro-technis', name: 'Theatro Technis', category: 'culture', additionalCategories: ['theaters'], area: 'Exarchia', region: 'Athens Centre', crowd: 59, price: 2, description: 'An intimate theatre with a programme of Greek and international plays. Indicative hours: performance days and times vary. Map: https://www.google.com/maps/search/?api=1&query=Theatro+Technis+Athens' },
+      { id: 'lockhill', name: 'Lockhill Escape Rooms', category: 'escape-rooms', area: 'Ampelokipoi', region: 'Athens Centre', crowd: 48, price: 2, description: 'Immersive escape room adventures with themed sets and puzzles for teams. Indicative hours: daily 10:00–22:00; booking required. Map: https://www.google.com/maps/search/?api=1&query=Lockhill+Escape+Rooms+Athens' },
+      { id: 'piraeus-marina', name: 'Marina-side aperitivo', category: 'bars', area: 'Piraeus Marina', region: 'Piraeus', crowd: 62, price: 2, description: 'A sample harbor-side pick for a relaxed drink near the water. Sample hours: daily 10:00–23:00. Map: https://www.google.com/maps/search/?api=1&query=Piraeus+Marina+Greece' },
+      { id: 'flisvos-walk', name: 'Flisvos waterfront', category: 'outdoors', area: 'Palaio Faliro', region: 'South Athens', crowd: 35, price: 1, description: 'A sample seaside stroll with room to slow down and catch the breeze. Sample hours: open 24 hours. Map: https://www.google.com/maps/search/?api=1&query=Flisvos+Park+Palaio+Faliro' },
+      { id: 'peristeri-meze', name: 'Peristeri meze night', category: 'dining', additionalCategories: ['mezedopoleia-koutoukia'], area: 'Peristeri', region: 'West Athens', crowd: 57, price: 2, description: 'A sample neighborhood taverna pick for shareable plates and a long dinner. Sample hours: daily 18:00–00:00. Map: https://www.google.com/maps/search/?api=1&query=Peristeri+Athens+restaurants' },
+      { id: 'rafina-table', name: 'Rafina harbour table', category: 'dining', area: 'Rafina', region: 'East Attica', crowd: 48, price: 2, description: 'A sample harbor-side meal pick for an easy-going evening. Sample hours: daily 10:00–23:00. Map: https://www.google.com/maps/search/?api=1&query=Rafina+Harbour+Greece' },
+      { id: 'elefsina-arts', name: 'Elefsina arts quarter', category: 'culture', area: 'Elefsina', region: 'West Attica', crowd: 31, price: 1, description: 'A sample culture stop for a quieter change of scene. Sample hours: Tue–Sun 10:00–18:00. Map: https://www.google.com/maps/search/?api=1&query=Elefsina+Archaeological+Site+Greece' },
+      { id: 'bios', name: 'BIOS', category: 'live-music', area: 'Gazi', region: 'Athens Centre', crowd: 82, price: 2, description: 'A longstanding alternative venue for live gigs, DJ sets, and experimental events. Indicative hours: event days only; times vary. Map: https://www.google.com/maps/search/?api=1&query=BIOS+Romeo+Athens' },
+      { id: 'half-note', name: 'Half Note Jazz Club', category: 'live-music', area: 'Pangrati', region: 'Athens Centre', crowd: 71, price: 2, description: 'An intimate jazz club hosting Greek and international performers. Indicative hours: Wed–Sun 20:30–01:00; event schedule varies. Map: https://www.google.com/maps/search/?api=1&query=Half+Note+Jazz+Club+Athens' },
+      { id: 'gazi-dance-night', name: 'Gazi dance night', category: 'dancing', additionalCategories: ['nightclubs-nightlife'], area: 'Gazi', region: 'Athens Centre', crowd: 86, price: 2, description: 'A sample late-night dance pick with a lively crowd and rotating DJs. Sample hours: Fri–Sat 23:00–05:00. Map: https://www.google.com/maps/search/?api=1&query=Gazi+Athens+nightclubs' },
+      { id: 'piraeus-dance-night', name: 'Piraeus dance night', category: 'dancing', additionalCategories: ['nightclubs-nightlife'], area: 'Piraeus Centre', region: 'Piraeus', crowd: 80, price: 2, description: 'A sample energetic night out close to the port. Sample hours: Fri–Sat 22:30–04:30. Map: https://www.google.com/maps/search/?api=1&query=Piraeus+nightclubs+Greece' },
+      { id: 'brettos', name: 'Brettos', category: 'bars', additionalCategories: ['chill-drink-spots'], area: 'Plaka', region: 'Athens Centre', crowd: 73, price: 2, description: 'A colourful historic bar known for spirits and a warm, old-Athens atmosphere. Indicative hours: daily 12:00–01:00. Map: https://www.google.com/maps/search/?api=1&query=Brettos+Bar+Athens' },
+      { id: 'the-clumsies', name: 'The Clumsies', category: 'bars', additionalCategories: ['chill-drink-spots'], area: 'Monastiraki', region: 'Athens Centre', crowd: 78, price: 3, description: 'A celebrated cocktail bar with creative drinks and a relaxed late-night mood. Indicative hours: daily 18:00–02:00. Map: https://www.google.com/maps/search/?api=1&query=The+Clumsies+Athens' },
+      { id: 'o-thanasis', name: 'O Thanasis', category: 'dining', additionalCategories: ['mezedopoleia-koutoukia'], area: 'Monastiraki', region: 'Athens Centre', crowd: 74, price: 1, description: 'A classic souvlaki spot for a quick, satisfying meal in the centre. Indicative hours: daily 11:00–00:00. Map: https://www.google.com/maps/search/?api=1&query=O+Thanasis+Monastiraki+Athens' },
+      { id: 'kostas', name: 'Kostas', category: 'dining', area: 'Syntagma', region: 'Athens Centre', crowd: 69, price: 1, description: 'A popular counter-style grill serving simple Greek favourites. Indicative hours: Mon–Sat 11:00–17:00. Map: https://www.google.com/maps/search/?api=1&query=Kostas+Souvlaki+Athens' },
+      { id: 'benaki-museum', name: 'Benaki Museum', category: 'culture', area: 'Kolonaki', region: 'Athens Centre', crowd: 55, price: 2, description: 'A major museum with collections spanning Greek history and modern culture. Indicative hours: Thu–Sun 10:00–18:00; closed Tue. Map: https://www.google.com/maps/search/?api=1&query=Benaki+Museum+Athens' },
+      { id: 'acropolis-museum', name: 'Acropolis Museum', category: 'culture', area: 'Makrygianni', region: 'Athens Centre', crowd: 66, price: 2, description: 'A modern museum presenting artifacts from the Acropolis and its slopes. Indicative hours: daily 09:00–20:00; seasonal changes apply. Map: https://www.google.com/maps/search/?api=1&query=Acropolis+Museum+Athens' },
+      { id: 'mokka', name: 'Mokka', category: 'cafes', area: 'Koukaki', region: 'Athens Centre', crowd: 47, price: 1, description: 'A cozy neighbourhood café for coffee, brunch, and an easy afternoon. Indicative hours: daily 08:00–20:00. Map: https://www.google.com/maps/search/?api=1&query=Mokka+Cafe+Koukaki+Athens' },
+      { id: 'tailor-made', name: 'Tailor Made', category: 'cafes', additionalCategories: ['board-game-cafes'], area: 'Kallithea', region: 'South Athens', crowd: 43, price: 1, description: 'A laid-back café with coffee, light bites, and a welcoming social atmosphere. Indicative hours: daily 09:00–22:00. Map: https://www.google.com/maps/search/?api=1&query=Tailor+Made+Cafe+Kallithea+Athens' },
+      { id: 'snfcc', name: 'Stavros Niarchos Foundation Cultural Center', category: 'outdoors', additionalCategories: ['culture'], area: 'Kallithea', region: 'South Athens', crowd: 39, price: 1, description: 'A large park, waterfront promenade, and cultural complex for a relaxed day outdoors. Indicative hours: daily 06:00–22:00; venue hours vary. Map: https://www.google.com/maps/search/?api=1&query=Stavros+Niarchos+Foundation+Cultural+Center' },
+      { id: 'schinias', name: 'Schinias beach and park', category: 'outdoors', area: 'Schinias', region: 'East Attica', crowd: 32, price: 1, description: 'A broad coastal park and beach for walking, swimming, and fresh air. Indicative hours: open 24 hours; facilities vary. Map: https://www.google.com/maps/search/?api=1&query=Schinias+Beach+Marathon+Greece' },
+      { id: 'escape-room-athens', name: 'Escape Room Athens', category: 'escape-rooms', area: 'Omonia', region: 'Athens Centre', crowd: 50, price: 2, description: 'A sample escape-room venue offering themed puzzles and team challenges. Sample hours: daily 10:00–22:00; booking required. Map: https://www.google.com/maps/search/?api=1&query=Escape+Room+Athens+Omonia' },
+      { id: 'the-room-athens', name: 'The Room Athens', category: 'escape-rooms', area: 'Neos Kosmos', region: 'Athens Centre', crowd: 46, price: 2, description: 'A sample immersive puzzle experience for groups and friends. Sample hours: daily 11:00–23:00; booking required. Map: https://www.google.com/maps/search/?api=1&query=Escape+Rooms+Neos+Kosmos+Athens' },
+      { id: 'danaos-cinema', name: 'Danaos Cinema', category: 'cinemas', area: 'Chalandri', region: 'North Athens', crowd: 51, price: 1, description: 'A well-known cinema in northern Athens with mainstream and arthouse screenings. Indicative hours: daily; screening times vary. Map: https://www.google.com/maps/search/?api=1&query=Danaos+Cinema+Chalandri' },
+      { id: 'village-rentis', name: 'Village Cinemas Rentis', category: 'cinemas', area: 'Rentis', region: 'Piraeus', crowd: 57, price: 1, description: 'A multiplex for new releases and a convenient evening out. Indicative hours: daily; screening times vary. Map: https://www.google.com/maps/search/?api=1&query=Village+Cinemas+Rentis' },
+      { id: 'national-theatre', name: 'National Theatre of Greece', category: 'theaters', area: 'Omonia', region: 'Athens Centre', crowd: 61, price: 2, description: 'A landmark stage presenting classic and contemporary Greek theatre. Indicative hours: performance days and times vary. Map: https://www.google.com/maps/search/?api=1&query=National+Theatre+of+Greece+Athens' },
+      { id: 'pallas-theatre', name: 'Pallas Theatre', category: 'theaters', area: 'Syntagma', region: 'Athens Centre', crowd: 63, price: 2, description: 'A central theatre hosting plays, musicals, and special performances. Indicative hours: performance days and times vary. Map: https://www.google.com/maps/search/?api=1&query=Pallas+Theatre+Athens' },
+      { id: 'diporto', name: 'Diporto', category: 'dining', additionalCategories: ['mezedopoleia-koutoukia'], area: 'Omonia', region: 'Athens Centre', crowd: 64, price: 1, description: 'A traditional cellar-style taverna known for simple, rustic Greek dishes. Indicative hours: Mon–Sat 11:00–17:00. Map: https://www.google.com/maps/search/?api=1&query=Diporto+Taverna+Athens' },
+      { id: 'karamanlidika', name: 'Karamanlidika', category: 'dining', additionalCategories: ['mezedopoleia-koutoukia'], area: 'Varvakios', region: 'Athens Centre', crowd: 60, price: 2, description: 'A deli and meze spot with cured meats, cheeses, and small plates. Indicative hours: Mon–Sat 10:00–18:00. Map: https://www.google.com/maps/search/?api=1&query=Karamanlidika+Athens' },
+      { id: 'galaxy-bar', name: 'Galaxy Bar', category: 'bars', additionalCategories: ['chill-drink-spots'], area: 'Syntagma', region: 'Athens Centre', crowd: 72, price: 3, description: 'A refined hotel bar with skyline views and a quieter evening atmosphere. Indicative hours: daily 17:00–01:00. Map: https://www.google.com/maps/search/?api=1&query=Galaxy+Bar+Athens' },
+      { id: 'aisopou-garden', name: 'Aisopou Garden', category: 'bars', additionalCategories: ['chill-drink-spots'], area: 'Koukaki', region: 'Athens Centre', crowd: 58, price: 2, description: 'A relaxed garden bar for casual drinks and conversation. Indicative hours: daily 18:00–00:00. Map: https://www.google.com/maps/search/?api=1&query=Aisopou+Garden+Athens' },
+      { id: 'gazi-late-night', name: 'Gazi late-night club', category: 'nightclubs-nightlife', area: 'Gazi', region: 'Athens Centre', crowd: 89, price: 3, description: 'A sample high-energy club choice for late-night dancing. Sample hours: Thu–Sat 23:00–06:00. Map: https://www.google.com/maps/search/?api=1&query=Gazi+Athens+nightlife' },
+      { id: 'piraeus-late-night', name: 'Piraeus late-night club', category: 'nightclubs-nightlife', area: 'Pasalimani', region: 'Piraeus', crowd: 83, price: 2, description: 'A sample waterfront nightlife option with DJs and late hours. Sample hours: Fri–Sat 23:00–05:00. Map: https://www.google.com/maps/search/?api=1&query=Pasalimani+Piraeus+nightlife' },
+      { id: 'all-star-bowl', name: 'All Star Bowl', category: 'bowling-billiards', area: 'Kifisia', region: 'North Athens', crowd: 49, price: 2, description: 'A sample bowling and billiards venue for a playful group outing. Sample hours: daily 10:00–00:00. Map: https://www.google.com/maps/search/?api=1&query=Bowling+Kifisia+Athens' },
+      { id: 'galatsi-bowl', name: 'Galatsi bowling and billiards', category: 'bowling-billiards', area: 'Galatsi', region: 'North Athens', crowd: 44, price: 2, description: 'A sample leisure venue with bowling lanes and billiard tables. Sample hours: daily 11:00–23:30. Map: https://www.google.com/maps/search/?api=1&query=Bowling+Galatsi+Athens' },
+      { id: 'dice-cafe', name: 'Dice café', category: 'board-game-cafes', area: 'Nea Smyrni', region: 'South Athens', crowd: 45, price: 1, description: 'A sample board-game café with a broad game library and snacks. Sample hours: daily 11:00–23:00. Map: https://www.google.com/maps/search/?api=1&query=Board+Game+Cafe+Nea+Smyrni+Athens' },
+      { id: 'tabletop-hub', name: 'Tabletop hub', category: 'board-game-cafes', area: 'Peristeri', region: 'West Athens', crowd: 41, price: 1, description: 'A sample social space for board games, coffee, and friendly competitions. Sample hours: Tue–Sun 12:00–22:00. Map: https://www.google.com/maps/search/?api=1&query=Board+Game+Cafe+Peristeri+Athens' },
+      { id: 'gazi-bowling', name: 'Gazi Bowling & Billiards', category: 'bowling-billiards', area: 'Gazi', region: 'Athens Centre', crowd: 47, price: 2, description: 'A sample bowling and billiards venue for a relaxed group outing. Sample hours: daily 12:00–00:00. Map: https://www.google.com/maps/search/?api=1&query=Gazi+Athens+bowling+billiards' },
+      { id: 'omonia-billiards', name: 'Omonia Billiards Lounge', category: 'bowling-billiards', area: 'Omonia', region: 'Athens Centre', crowd: 43, price: 2, description: 'A sample billiards lounge with tables and casual snacks. Sample hours: daily 14:00–23:30. Map: https://www.google.com/maps/search/?api=1&query=Omonia+Athens+billiards+lounge' },
+      { id: 'exarchia-bowling', name: 'Exarchia Bowling Club', category: 'bowling-billiards', area: 'Exarchia', region: 'Athens Centre', crowd: 40, price: 2, description: 'A sample neighborhood bowling and games venue for friends. Sample hours: Tue–Sun 13:00–23:00. Map: https://www.google.com/maps/search/?api=1&query=Exarchia+Athens+bowling+club' },
+      { id: 'monastiraki-board-games', name: 'Monastiraki Board Game Café', category: 'board-game-cafes', area: 'Monastiraki', region: 'Athens Centre', crowd: 46, price: 1, description: 'A sample board-game café with a broad game library, coffee, and snacks. Sample hours: daily 11:00–23:00. Map: https://www.google.com/maps/search/?api=1&query=Monastiraki+Athens+board+game+cafe' },
+      { id: 'psyrri-game-table', name: 'Psyrri Game Table', category: 'board-game-cafes', area: 'Psyrri', region: 'Athens Centre', crowd: 44, price: 1, description: 'A sample social café for tabletop games and relaxed evenings. Sample hours: Tue–Sun 12:00–22:30. Map: https://www.google.com/maps/search/?api=1&query=Psyrri+Athens+board+game+cafe' },
+      { id: 'gazi-board-games', name: 'Gazi Board Game Lounge', category: 'board-game-cafes', area: 'Gazi', region: 'Athens Centre', crowd: 42, price: 1, description: 'A sample lounge for strategy games, casual games, and shared snacks. Sample hours: daily 13:00–23:00. Map: https://www.google.com/maps/search/?api=1&query=Gazi+Athens+board+game+lounge' },
+      { id: 'cine-paris', name: 'Cine Paris', category: 'cinemas', area: 'Plaka', region: 'Athens Centre', crowd: 55, price: 1, description: 'A historic open-air cinema with views towards the Acropolis. Indicative hours: daily; screening times vary. Map: https://www.google.com/maps/search/?api=1&query=Cine+Paris+Athens' },
+      { id: 'cine-dexameni', name: 'Cine Dexameni', category: 'cinemas', area: 'Kolonaki', region: 'Athens Centre', crowd: 52, price: 1, description: 'An atmospheric open-air cinema in Kolonaki with a varied programme. Indicative hours: daily; screening times vary. Map: https://www.google.com/maps/search/?api=1&query=Cine+Dexameni+Athens' },
+      { id: 'cine-athina', name: 'Cine Athina', category: 'cinemas', area: 'Monastiraki', region: 'Athens Centre', crowd: 50, price: 1, description: 'A central cinema offering a mix of mainstream and independent films. Indicative hours: daily; screening times vary. Map: https://www.google.com/maps/search/?api=1&query=Cine+Athina+Athens' }
     ];
 
-    const state = { email: '', username: '', region: '', mood: 'chill', appetite: '', budget: 2, groupSize: 2, date: '', sortDescending: true, selectedCategory: '', savedVenues: [], plannedVenues: [], activeFilter: 'all', search: '', currentVenue: '', interestCounts: Object.fromEntries(categories.map(category => [category.id, 0])), interestScores: Object.fromEntries(categories.map(category => [category.id, 0])) };
+    const state = { email: '', username: '', region: '', mood: 'chill', appetite: '', budget: 2, groupSize: 2, date: '', sortDescending: true, selectedCategories: [], savedVenues: [], plannedVenues: [], plannedVisits: {}, activeFilter: 'all', search: '', currentVenue: '', pendingVisitVenue: '', interestCounts: Object.fromEntries(categories.map(category => [category.id, 0])), interestScores: Object.fromEntries(categories.map(category => [category.id, 0])) };
     const signupScreen = document.getElementById('signupScreen');
     const preferencesScreen = document.getElementById('preferencesScreen');
     const categoriesScreen = document.getElementById('categoriesScreen');
@@ -565,10 +631,12 @@
           budget: state.budget,
           groupSize: state.groupSize,
           date: state.date,
-          selectedCategory: state.selectedCategory
+          selectedCategories: state.selectedCategories,
+          selectedCategory: state.selectedCategories[0] || ''
         },
         savedVenues: state.savedVenues,
         plannedVenues: state.plannedVenues,
+        plannedVisits: state.plannedVisits,
         interestCounts: state.interestCounts,
         interestScores: state.interestScores
       };
@@ -620,19 +688,29 @@
       state.appetite = profile.preferences?.appetite || '';
       state.budget = Number(profile.preferences?.budget) || 2;
       state.groupSize = String(profile.preferences?.groupSize || '2');
-      state.date = profile.preferences?.date && profile.preferences.date >= document.getElementById('planDate').min
-        ? profile.preferences.date
-        : document.getElementById('planDate').value;
-      state.selectedCategory = profile.preferences?.selectedCategory || '';
+      const savedDate = profile.preferences?.date || '';
+      state.date = isValidIsoDate(savedDate) && savedDate >= getTodayIso()
+        ? savedDate
+        : getTodayIso();
+      state.selectedCategories = Array.isArray(profile.preferences?.selectedCategories)
+        ? profile.preferences.selectedCategories.filter(id => categories.some(category => category.id === id))
+        : profile.preferences?.selectedCategory
+          ? [profile.preferences.selectedCategory]
+          : [];
       state.savedVenues = Array.isArray(profile.savedVenues) ? profile.savedVenues : [];
       state.plannedVenues = Array.isArray(profile.plannedVenues) ? profile.plannedVenues : [];
+      state.plannedVisits = profile.plannedVisits && typeof profile.plannedVisits === 'object'
+        ? Object.fromEntries(Object.entries(profile.plannedVisits).filter(([id, time]) =>
+            state.plannedVenues.includes(id) && /^([01]\d|2[0-3]):[0-5]\d$/.test(time)
+          ))
+        : {};
       state.interestCounts = { ...Object.fromEntries(categories.map(category => [category.id, 0])), ...(profile.interestCounts || {}) };
       state.interestScores = { ...Object.fromEntries(categories.map(category => [category.id, 0])), ...(profile.interestScores || {}) };
       document.getElementById('region').value = state.region;
       document.getElementById('dailyRegion').value = state.region;
       document.getElementById('budget').value = String(state.budget);
       document.getElementById('groupSize').value = state.groupSize;
-      document.getElementById('planDate').value = state.date || document.getElementById('planDate').value;
+      document.getElementById('planDate').value = formatDateForInput(state.date);
       for (const group of ['mood', 'appetite']) {
         document.querySelectorAll(`[data-choice="${group}"]`).forEach(button => {
           button.setAttribute('aria-pressed', String(button.dataset.value === state[group]));
@@ -645,6 +723,39 @@
       if (level >= 75) return { label: 'Lively', color: 'var(--red)' };
       if (level >= 50) return { label: 'Getting busy', color: 'var(--amber)' };
       return { label: 'Room to breathe', color: 'var(--green)' };
+    }
+
+    function getTodayIso() {
+      const today = new Date();
+      return new Date(today.getTime() - today.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    }
+
+    function isValidIsoDate(value) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+      const date = new Date(`${value}T12:00:00`);
+      return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+    }
+
+    function parseDateInput(value) {
+      const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(value.trim());
+      if (!match) return '';
+      const isoDate = `${match[3]}-${match[2]}-${match[1]}`;
+      return isValidIsoDate(isoDate) ? isoDate : '';
+    }
+
+    function formatDateForInput(isoDate) {
+      if (!isValidIsoDate(isoDate)) return '';
+      const [year, month, day] = isoDate.split('-');
+      return `${day}/${month}/${year}`;
+    }
+
+    function formatDateLabel(isoDate) {
+      if (!isValidIsoDate(isoDate)) return 'today';
+      return new Date(`${isoDate}T12:00:00`).toLocaleDateString('en-GB', {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric'
+      });
     }
 
     function recordInterest(categoryIds, weight) {
@@ -672,7 +783,7 @@
     function renderCategories() {
       const moodName = state.mood[0].toUpperCase() + state.mood.slice(1);
       const appetiteName = { light: 'Light bite', hungry: 'Hungry', drinks: 'Drinks', none: 'No food today' }[state.appetite];
-      document.getElementById('regionEyebrow').textContent = `${state.region.toUpperCase()} · ${new Date(`${state.date}T12:00:00`).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' }).toUpperCase()}`;
+      document.getElementById('regionEyebrow').textContent = `${state.region.toUpperCase()} · ${formatDateLabel(state.date).toUpperCase()}`;
       document.getElementById('preferenceSummary').innerHTML = [
         `${moodName} mood`,
         appetiteName,
@@ -692,7 +803,7 @@
 
       list.innerHTML = matches.map(category => {
         const crowd = crowdInfo(category.crowd);
-        const isSelected = state.selectedCategory === category.id;
+        const isSelected = state.selectedCategories.includes(category.id);
         return `<article class="category-card" style="--tint:${category.tint};--crowd-color:${crowd.color}">
           <div class="category-top">
             <span class="category-icon" aria-hidden="true">${category.icon}</span>
@@ -700,7 +811,7 @@
             <div class="crowd-value"><strong>${category.crowd}%</strong><small>fullness</small></div>
           </div>
           <div class="meter" role="meter" aria-label="${category.name} estimated fullness" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${category.crowd}"><span style="width:${category.crowd}%"></span></div>
-          <div class="card-bottom"><span class="crowd-label">${crowd.label}</span><button class="go-button" type="button" data-category="${category.id}" aria-pressed="${isSelected}">${isSelected ? "You're going here ✓" : "I'm going here"}</button></div>
+          <div class="card-bottom"><span class="crowd-label">${crowd.label}</span><button class="go-button" type="button" data-category="${category.id}" aria-pressed="${isSelected}">${isSelected ? 'Selected ✓' : 'Add to plan'}</button></div>
         </article>`;
       }).join('');
     }
@@ -769,7 +880,7 @@
         const moodMatch = category.moods.includes(state.mood);
         const appetiteMatch = state.appetite && category.appetites.includes(state.appetite);
         const budgetMatch = category.price <= state.budget;
-        const score = state.interestScores[category.id] + (moodMatch ? 3 : 0) + (appetiteMatch ? 3 : 0) + (budgetMatch ? 1 : 0) + (state.selectedCategory === category.id ? 8 : 0);
+        const score = state.interestScores[category.id] + (moodMatch ? 3 : 0) + (appetiteMatch ? 3 : 0) + (budgetMatch ? 1 : 0) + (state.selectedCategories.includes(category.id) ? 8 : 0);
         const venue = venues.find(item => item.region === state.region && getVenueCategoryIds(item).includes(category.id));
         return { category, score, venue };
       }).sort((a, b) => state.interestCounts[b.category.id] - state.interestCounts[a.category.id] || b.score - a.score || a.category.name.localeCompare(b.category.name));
@@ -803,16 +914,28 @@
     }
 
     function renderPlan() {
-      const items = [];
-      if (state.selectedCategory) {
-        const category = categories.find(item => item.id === state.selectedCategory);
-        if (category) items.push(`<article class="plan-card" style="--tint:${category.tint}"><span class="venue-emoji" aria-hidden="true">${category.icon}</span><div class="venue-copy"><strong>${category.name}</strong><small>Your category pick · ${category.crowd}% fullness</small></div><button class="small-button" type="button" data-remove-category>Remove</button></article>`);
+      const venueItems = [];
+      const plannedVenues = venues
+        .filter(item => state.plannedVenues.includes(item.id))
+        .sort((a, b) => {
+          const timeA = state.plannedVisits[a.id] || '99:99';
+          const timeB = state.plannedVisits[b.id] || '99:99';
+          return timeA.localeCompare(timeB) || a.name.localeCompare(b.name);
+        });
+      for (const venue of plannedVenues) {
+        const visitTime = state.plannedVisits[venue.id];
+        venueItems.push(`<article class="plan-card" style="--tint:${getVenueCategory(venue).tint}"><span class="venue-emoji" aria-hidden="true">${getVenueCategory(venue).icon}</span><div class="venue-copy"><strong>${venue.name}</strong><small>${getVenueCategory(venue).name} · ${venue.area}</small>${visitTime ? `<span class="plan-time"><span aria-hidden="true">◷</span>${visitTime}</span>` : '<span class="plan-time">Time not set</span>'}</div><div class="plan-card-actions"><button class="small-button" type="button" data-edit-time="${venue.id}">Change time</button><button class="small-button" type="button" data-remove-plan="${venue.id}">Remove</button></div></article>`);
       }
-      for (const venue of venues.filter(item => state.plannedVenues.includes(item.id))) {
-        items.push(`<article class="plan-card" style="--tint:${getVenueCategory(venue).tint}"><span class="venue-emoji" aria-hidden="true">${getVenueCategory(venue).icon}</span><div class="venue-copy"><strong>${venue.name}</strong><small>${getVenueCategory(venue).name} · ${venue.area}</small></div><button class="small-button" type="button" data-remove-plan="${venue.id}">Remove</button></article>`);
-      }
+      const categoryItems = state.selectedCategories
+        .map(categoryId => categories.find(item => item.id === categoryId))
+        .filter(Boolean)
+        .map(category => `<article class="plan-card" style="--tint:${category.tint}"><span class="venue-emoji" aria-hidden="true">${category.icon}</span><div class="venue-copy"><strong>${category.name}</strong><small>Your category pick · ${category.crowd}% fullness</small></div><button class="small-button" type="button" data-remove-category="${category.id}">Remove</button></article>`);
+      const items = [
+        ...(venueItems.length ? [`<p class="plan-section-label">Your schedule · earliest to latest</p>`, ...venueItems] : []),
+        ...(categoryItems.length ? [`<p class="plan-section-label">Category picks · no time set</p>`, ...categoryItems] : [])
+      ];
       document.getElementById('planList').innerHTML = items.length
-        ? `<p class="plan-summary">${items.length} ${items.length === 1 ? 'pick' : 'picks'} for ${state.date ? new Date(`${state.date}T12:00:00`).toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' }) : 'today'}</p>${items.join('')}`
+        ? `<p class="plan-summary">${items.length} ${items.length === 1 ? 'pick' : 'picks'} for ${formatDateLabel(state.date)}</p>${items.join('')}`
         : '<div class="empty"><strong>Your plan is ready when you are</strong><p>Choose a category or add a place from Explore to start your plan.</p><button class="small-button strong" type="button" data-open-tab="explore" style="margin-top:13px">Explore places</button></div>';
     }
 
@@ -820,10 +943,18 @@
       const venue = venues.find(item => item.id === id);
       if (!venue) return;
       const category = getVenueCategory(venue);
+      const mapMatch = venue.description.match(/Map:\s*(https:\/\/[^\s]+)$/);
+      const hoursMatch = venue.description.match(/(?:Indicative|Sample) hours:\s*(.+?)\.\s*Map:/i);
+      const description = venue.description
+        .replace(/\s*(?:Indicative|Sample) hours:\s*.+?\.\s*Map:\s*https:\/\/[^\s]+$/i, '');
       document.getElementById('dialogTitle').textContent = venue.name;
       const categoryNames = getVenueCategoryIds(venue).map(id => categories.find(item => item.id === id)?.name).filter(Boolean).join(' · ');
       document.getElementById('dialogDetails').textContent = `${category.icon} ${categoryNames} · ${venue.area} · ${'€'.repeat(venue.price)} · ${venue.crowd}% estimated fullness`;
-      document.getElementById('dialogDescription').textContent = venue.description;
+      document.getElementById('dialogDescription').textContent = description;
+      document.getElementById('dialogVenueInfo').innerHTML = `
+        ${hoursMatch ? `<section class="venue-info-card"><span class="venue-info-icon" aria-hidden="true">◷</span><div><strong>Opening hours</strong><p>${hoursMatch[1]}</p></div></section>` : ''}
+        ${mapMatch ? `<section class="venue-info-card"><span class="venue-info-icon" aria-hidden="true">⌖</span><div><strong>Location</strong><p><a href="${mapMatch[1]}" target="_blank" rel="noopener noreferrer">Open in Google Maps <span aria-hidden="true">↗</span></a></p></div></section>` : ''}
+      `;
       document.getElementById('dialogSave').textContent = state.savedVenues.includes(id) ? '♥ Saved' : '♡ Save place';
       document.getElementById('dialogPlan').textContent = state.plannedVenues.includes(id) ? 'Added to plan ✓' : 'Add to my plan';
       state.currentVenue = id;
@@ -841,12 +972,28 @@
       showToast(state.savedVenues.includes(id) ? `${venue.name} saved` : `${venue.name} removed from saved`);
     }
 
-    function togglePlan(id) {
-      state.plannedVenues = state.plannedVenues.includes(id)
-        ? state.plannedVenues.filter(item => item !== id)
-        : [...state.plannedVenues, id];
+    function openVisitTime(id, editing = false) {
+      const venue = venues.find(item => item.id === id);
+      if (!venue) return;
+      state.pendingVisitVenue = id;
+      document.getElementById('visitTimeVenue').textContent = `${venue.name} · ${venue.area}`;
+      document.getElementById('visitTime').value = state.plannedVisits[id] || '';
+      document.getElementById('visitTimeError').textContent = '';
+      document.getElementById('visitTimeDialog').showModal();
+      if (editing) document.getElementById('visitTime').focus();
+    }
+
+    function togglePlan(id, time = '') {
+      const isPlanned = state.plannedVenues.includes(id);
+      if (isPlanned) {
+        state.plannedVenues = state.plannedVenues.filter(item => item !== id);
+        delete state.plannedVisits[id];
+      } else {
+        state.plannedVenues = [...state.plannedVenues, id];
+        if (time) state.plannedVisits[id] = time;
+      }
       saveProfile();
-      if (state.plannedVenues.includes(id)) {
+      if (!isPlanned) {
         const venue = venues.find(item => item.id === id);
         recordInterest(getVenueCategoryIds(venue), 4);
       }
@@ -854,7 +1001,15 @@
       renderSaved();
       renderPlan();
       const venue = venues.find(item => item.id === id);
-      showToast(state.plannedVenues.includes(id) ? `${venue.name} added to your plan` : `${venue.name} removed from your plan`);
+      showToast(!isPlanned ? `${venue.name} added to your plan at ${time}` : `${venue.name} removed from your plan`);
+    }
+
+    function requestPlanTime(id) {
+      if (state.plannedVenues.includes(id)) {
+        togglePlan(id);
+        return;
+      }
+      openVisitTime(id);
     }
 
     document.getElementById('signupForm').addEventListener('submit', event => {
@@ -936,11 +1091,17 @@
         document.getElementById('appetiteChoices').querySelector('button').focus();
         return;
       }
-      state.date = document.getElementById('planDate').value;
+      const parsedDate = parseDateInput(document.getElementById('planDate').value);
+      if (!parsedDate || parsedDate < getTodayIso()) {
+        showToast('Enter a valid date in day/month/year format.');
+        document.getElementById('planDate').focus();
+        return;
+      }
+      state.date = parsedDate;
       state.budget = Number(document.getElementById('budget').value);
       state.groupSize = document.getElementById('groupSize').value;
       state.region = document.getElementById('dailyRegion').value;
-      state.selectedCategory = '';
+      state.selectedCategories = [];
       saveProfile();
       renderCategories();
       showAppTab('today');
@@ -1013,7 +1174,7 @@
         document.getElementById('dailyRegion').value = state.region;
         document.getElementById('budget').value = String(state.budget);
         document.getElementById('groupSize').value = state.groupSize;
-        if (state.date) document.getElementById('planDate').value = state.date;
+        if (state.date) document.getElementById('planDate').value = formatDateForInput(state.date);
         showScreen('preferences');
       } else {
         showScreen('signup');
@@ -1029,9 +1190,11 @@
       state.budget = 2;
       state.groupSize = 2;
       state.date = '';
-      state.selectedCategory = '';
+      state.selectedCategories = [];
       state.savedVenues = [];
       state.plannedVenues = [];
+      state.plannedVisits = {};
+      state.pendingVisitVenue = '';
       state.interestCounts = Object.fromEntries(categories.map(category => [category.id, 0]));
       state.interestScores = Object.fromEntries(categories.map(category => [category.id, 0]));
       document.getElementById('password').value = '';
@@ -1044,7 +1207,15 @@
     });
     ['planDate', 'budget', 'groupSize', 'dailyRegion'].forEach(id => {
       document.getElementById(id).addEventListener('change', () => {
-        if (id === 'planDate') state.date = document.getElementById(id).value;
+        if (id === 'planDate') {
+          const parsedDate = parseDateInput(document.getElementById(id).value);
+          if (!parsedDate || parsedDate < getTodayIso()) {
+            showToast('Enter a valid date in day/month/year format.');
+            document.getElementById(id).focus();
+            return;
+          }
+          state.date = parsedDate;
+        }
         if (id === 'budget') state.budget = Number(document.getElementById(id).value);
         if (id === 'groupSize') state.groupSize = document.getElementById(id).value;
         if (id === 'dailyRegion') state.region = document.getElementById(id).value;
@@ -1062,11 +1233,15 @@
       if (!button) return;
       const chosen = categories.find(category => category.id === button.dataset.category);
       if (!chosen) return;
-      state.selectedCategory = chosen.id;
-      recordInterest([chosen.id], 5);
+      const isSelected = state.selectedCategories.includes(chosen.id);
+      state.selectedCategories = isSelected
+        ? state.selectedCategories.filter(id => id !== chosen.id)
+        : [...state.selectedCategories, chosen.id];
+      if (isSelected) saveProfile();
+      else recordInterest([chosen.id], 5);
       renderCategories();
       renderPlan();
-      showToast(`${chosen.name} — sounds like a plan for today!`);
+      showToast(isSelected ? `${chosen.name} removed from your plan` : `${chosen.name} added to your plan`);
     });
 
     document.getElementById('backToSignup').addEventListener('click', () => showScreen('signup'));
@@ -1104,11 +1279,15 @@
       const save = event.target.closest('[data-save]');
       if (save) { toggleSaved(save.dataset.save); return; }
       const addPlan = event.target.closest('[data-plan]');
-      if (addPlan) { togglePlan(addPlan.dataset.plan); return; }
+      if (addPlan) { requestPlanTime(addPlan.dataset.plan); return; }
       const removePlan = event.target.closest('[data-remove-plan]');
       if (removePlan) { togglePlan(removePlan.dataset.removePlan); return; }
-      if (event.target.closest('[data-remove-category]')) {
-        state.selectedCategory = '';
+      const editTime = event.target.closest('[data-edit-time]');
+      if (editTime) { openVisitTime(editTime.dataset.editTime, true); return; }
+      const removeCategory = event.target.closest('[data-remove-category]');
+      if (removeCategory) {
+        state.selectedCategories = state.selectedCategories.filter(id => id !== removeCategory.dataset.removeCategory);
+        saveProfile();
         renderCategories();
         renderPlan();
         showToast('Category removed from your plan');
@@ -1124,14 +1303,39 @@
       openVenue(state.currentVenue);
     });
     document.getElementById('dialogPlan').addEventListener('click', () => {
-      togglePlan(state.currentVenue);
-      openVenue(state.currentVenue);
+      if (state.plannedVenues.includes(state.currentVenue)) {
+        togglePlan(state.currentVenue);
+        openVenue(state.currentVenue);
+      } else {
+        document.getElementById('venueDialog').close();
+        openVisitTime(state.currentVenue);
+      }
+    });
+    document.getElementById('closeVisitTime').addEventListener('click', () => document.getElementById('visitTimeDialog').close());
+    document.getElementById('visitTimeForm').addEventListener('submit', event => {
+      event.preventDefault();
+      const form = event.currentTarget;
+      const time = document.getElementById('visitTime').value;
+      const error = document.getElementById('visitTimeError');
+      if (!form.reportValidity() || !/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) {
+        error.textContent = 'Choose a valid visit time.';
+        return;
+      }
+      const venueId = state.pendingVisitVenue;
+      const isEditing = state.plannedVenues.includes(venueId);
+      if (isEditing) {
+        state.plannedVisits[venueId] = time;
+        saveProfile();
+        renderPlan();
+        showToast(`Visit time updated to ${time}`);
+      } else {
+        togglePlan(venueId, time);
+      }
+      document.getElementById('visitTimeDialog').close();
+      state.pendingVisitVenue = '';
     });
 
-    const today = new Date();
-    const localDate = new Date(today.getTime() - today.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-    document.getElementById('planDate').value = localDate;
-    document.getElementById('planDate').min = localDate;
+    document.getElementById('planDate').value = formatDateForInput(getTodayIso());
     let returningEmail = '';
     try {
       returningEmail = localStorage.getItem(lastEmailStorageKey) || '';
